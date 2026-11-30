@@ -23,6 +23,7 @@ Each family signs in (email/password or Google) and gets its own private househo
 
 ### AI Assistant
 - **Right now**: pick available time (10 / 20 / 45 / 60 min); time of day and season are filled in automatically. Get 3 suggested chores with short reasons, plus friendly reminders for overdue ones. If your schedule says you're not home now, it tells you and suggests the next good time instead.
+- **When I get home**: while you're at work or away, see a short list of what needs doing once you're back, based on your schedule (e.g. "Home at 17:00 — you'll have about 40 min before dinner: empty dishwasher, take out trash"). Shown on the Chores tab too when you're not home.
 - **Plan for an event**: choose "Guests coming", "Going out" or "Vacation" and the date. The AI creates a short checklist (e.g. clean guest bathroom, take out trash, water plants, empty fridge) that you can add as one-off chores.
 
 ## Technical details
