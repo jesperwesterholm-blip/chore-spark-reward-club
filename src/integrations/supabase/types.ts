@@ -14,13 +14,220 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      availability: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          start_time: string
+          status: string
+          user_id: string
+          weekday: number
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          start_time: string
+          status?: string
+          user_id: string
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          start_time?: string
+          status?: string
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: []
+      }
+      chore_completions: {
+        Row: {
+          chore_id: string | null
+          chore_name: string
+          completed_at: string
+          id: string
+          points: number
+          user_id: string
+        }
+        Insert: {
+          chore_id?: string | null
+          chore_name: string
+          completed_at?: string
+          id?: string
+          points: number
+          user_id: string
+        }
+        Update: {
+          chore_id?: string | null
+          chore_name?: string
+          completed_at?: string
+          id?: string
+          points?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_completions_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chores: {
+        Row: {
+          archived: boolean
+          created_at: string
+          due_date: string | null
+          frequency_days: number | null
+          id: string
+          last_completed_at: string | null
+          minutes: number
+          name: string
+          one_off: boolean
+          points: number
+          user_id: string
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          due_date?: string | null
+          frequency_days?: number | null
+          id?: string
+          last_completed_at?: string | null
+          minutes?: number
+          name: string
+          one_off?: boolean
+          points?: number
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          due_date?: string | null
+          frequency_days?: number | null
+          id?: string
+          last_completed_at?: string | null
+          minutes?: number
+          name?: string
+          one_off?: boolean
+          points?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      household_profiles: {
+        Row: {
+          created_at: string
+          home_type: string
+          kids: Json
+          notes: string | null
+          people_count: number
+          pets: Json
+          rooms: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          home_type?: string
+          kids?: Json
+          notes?: string | null
+          people_count?: number
+          pets?: Json
+          rooms?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          home_type?: string
+          kids?: Json
+          notes?: string | null
+          people_count?: number
+          pets?: Json
+          rooms?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      redemptions: {
+        Row: {
+          cost: number
+          id: string
+          redeemed_at: string
+          reward_id: string | null
+          reward_name: string
+          user_id: string
+        }
+        Insert: {
+          cost: number
+          id?: string
+          redeemed_at?: string
+          reward_id?: string | null
+          reward_name: string
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          id?: string
+          redeemed_at?: string
+          reward_id?: string | null
+          reward_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          cost: number
+          created_at: string
+          id: string
+          is_default: boolean
+          name: string
+          user_id: string
+        }
+        Insert: {
+          cost: number
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name: string
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_chore: { Args: { _chore_id: string }; Returns: number }
+      point_balance: { Args: never; Returns: number }
+      redeem_reward: { Args: { _reward_id: string }; Returns: number }
+      seed_household: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
