@@ -53,3 +53,4 @@ use the editor.
 - Completed-list visibility expires after 24 hours using timestamps, without deleting ledger or changing recurrence; To do retains last-done details. Why: list cleanup must preserve points and household history.
 - Reward proposals use RLS; admin review atomically creates a beneficiary-scoped reward; lists and redemption enforce that scope, and AI reads own history server-side. Why: child requests and preferences must stay personal.
 - Now/home suggestions reserve existing chores via claim_chore. Why: selection must share conflict and completion protection with the chore list.
+- Filter proposal visibility via visibleRewardProposals: admins see pending only; children see their own results. Why: reviewed child proposals must leave the admin queue.

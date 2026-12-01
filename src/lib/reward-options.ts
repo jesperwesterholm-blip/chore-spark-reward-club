@@ -3,6 +3,9 @@ import { translations } from "./translations";
 
 export function canManageRewards(role: string | null | undefined) { return role === "admin" || role === "adult"; }
 export function canProposeReward(role: string | null | undefined) { return role === "child"; }
+export function visibleRewardProposals<T extends { status: string; proposed_by: string }>(proposals: T[], isAdmin: boolean, userId: string) {
+  return proposals.filter((proposal) => isAdmin ? proposal.status === "pending" : proposal.proposed_by === userId);
+}
 export function standardRewards(role: string, age: number | null) {
   const names = role !== "child"
     ? ["Favourite coffee", "Quiet hobby hour", "Choose the restaurant"]

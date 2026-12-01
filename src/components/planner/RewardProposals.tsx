@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/lib/language";
 import { supabase } from "@/integrations/supabase/client";
-import { standardRewards, canProposeReward, rewardDisplayName } from "@/lib/reward-options";
+import { standardRewards, canProposeReward, rewardDisplayName, visibleRewardProposals } from "@/lib/reward-options";
 import { validPrice, type PriceResult } from "@/lib/pricing";
 import { rewardProposalsQuery, choresQuery, rewardsQuery, useFamily } from "./data";
 import { useAsk } from "./useAsk";
@@ -23,6 +23,7 @@ export function RewardProposals({ recipientId }: { recipientId: string }) {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const pricing = useAsk<PriceResult>("price");
   const child = canProposeReward(family.data?.me.role);
+  const visibleProposals = visibleRewardProposals(proposals.data ?? [], family.isAdmin, family.data?.userId ?? "");
   const target = family.data?.members.find((m) => m.user_id === recipientId);
   const own = target?.profile;
   const changeName = (value: string) => { setName(value); pricing.reset(); };
@@ -68,8 +69,8 @@ export function RewardProposals({ recipientId }: { recipientId: string }) {
     </form>}
     {(child || family.isAdmin) && <section className="space-y-3">
       <h3 className="font-semibold">{t("Reward proposals")}</h3>
-      {proposals.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("Nothing yet.")}</p>}
-      <ul className="space-y-3">{proposals.data?.map((p) => <li key={p.id} className="space-y-2 rounded-lg border p-3">
+      {visibleProposals.length === 0 && <p className="text-sm text-muted-foreground">{t("Nothing yet.")}</p>}
+      <ul className="space-y-3">{visibleProposals.map((p) => <li key={p.id} className="space-y-2 rounded-lg border p-3">
         <p className="font-medium">{rewardDisplayName(p.name, language)} · {family.nameOf(p.proposed_by)}</p>
         <p className="text-sm text-muted-foreground">{t(p.status === "pending" ? "Awaiting approval" : p.status === "approved" ? "Approved" : "Rejected")} · ⭐ {p.final_cost ?? p.suggested_cost}</p>
         <p className="break-words text-sm">{p.price_reason}</p>

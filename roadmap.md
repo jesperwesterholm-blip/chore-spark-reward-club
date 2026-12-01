@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Add push notifications and user-selectable notification categories; requires a messaging connection.
+- [x] Remove reviewed child reward proposals from the admin queue while keeping the child's results; verified filtering tests, signed-in page, and approval/redemption code.
 - [x] Restrict child profile editing to household admins in the UI and database; verify admin edits and child/adult denial.
 - [x] Ensure only admins can promote members and automatically accept email-bound household invitations after signup/sign-in with the invited role.
 - [x] Keep children seeing only their assigned chores, following the corrected request.
