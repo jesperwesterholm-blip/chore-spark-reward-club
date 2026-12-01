@@ -14,6 +14,7 @@ import { FamilyPanel } from "@/components/planner/FamilyPanel";
 import { useLanguage } from "@/lib/language";
 import { ProfileMenu } from "@/components/planner/ProfileMenu";
 import { Reminders } from "@/components/planner/Reminders";
+import { NotificationBadge, NotificationCenter, useNotifications } from "@/components/planner/NotificationCenter";
 
 const TABS = [
   { id: "chores", label: "Chores", icon: ListChecks },
@@ -61,6 +62,8 @@ function Planner() {
   const profile = useQuery(profileQuery);
   const balance = useQuery({ ...balanceQuery, enabled: profile.isSuccess });
   const family = useFamily();
+  const notificationState = useNotifications(family.data?.userId ?? "", (area) => { void navigate({ search: { tab: area } }); });
+  const counts = notificationState.query.data?.counts;
   const visibleTabs = TABS.filter((item) => item.id !== "assistant" || !family.isSuccess || family.canManage);
   useEffect(() => () => qc.clear(), [qc]);
 
@@ -73,13 +76,14 @@ function Planner() {
             <span className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground" aria-label="Points balance">
               ⭐ {balance.data ?? 0} {t("pts")}
             </span>
+            {family.data && <NotificationCenter state={notificationState} userId={family.data.userId} />}
             <ProfileMenu />
           </div>
         </div>
         <nav className="mx-auto hidden max-w-3xl gap-1 px-4 pb-2 sm:flex">
           {visibleTabs.map((t) => (
             <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${tab === t.id ? "bg-accent text-primary" : "text-muted-foreground"}`}>
-              <t.icon className="size-4" /> {translateTab(t.label)}
+              <span className="relative"><t.icon className="size-4" /><NotificationBadge count={t.id === "chores" ? counts?.chores ?? 0 : t.id === "rewards" ? counts?.rewards ?? 0 : 0} /></span> {translateTab(t.label)}
             </Button>
           ))}
         </nav>
@@ -96,7 +100,7 @@ function Planner() {
       <nav className={`fixed inset-x-0 bottom-0 grid ${visibleTabs.length === 3 ? "grid-cols-3" : "grid-cols-4"} border-t bg-background sm:hidden`}>
         {visibleTabs.map((t) => (
           <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`h-auto min-h-16 min-w-0 flex-col gap-1 whitespace-normal rounded-none px-1 py-2.5 text-center text-xs font-medium ${tab === t.id ? "text-primary" : "text-muted-foreground"}`}>
-            <t.icon className="size-5 shrink-0" /> {translateTab(t.label)}
+            <span className="relative"><t.icon className="size-5 shrink-0" /><NotificationBadge count={t.id === "chores" ? counts?.chores ?? 0 : t.id === "rewards" ? counts?.rewards ?? 0 : 0} /></span> {translateTab(t.label)}
           </Button>
         ))}
       </nav>

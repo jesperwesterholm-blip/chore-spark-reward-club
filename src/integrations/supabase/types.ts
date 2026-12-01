@@ -444,6 +444,95 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          banners: boolean
+          browser_alerts: boolean
+          chores: boolean
+          redemptions: boolean
+          reviews: boolean
+          reward_proposals: boolean
+          sound: boolean
+          user_id: string
+        }
+        Insert: {
+          banners?: boolean
+          browser_alerts?: boolean
+          chores?: boolean
+          redemptions?: boolean
+          reviews?: boolean
+          reward_proposals?: boolean
+          sound?: boolean
+          user_id: string
+        }
+        Update: {
+          banners?: boolean
+          browser_alerts?: boolean
+          chores?: boolean
+          redemptions?: boolean
+          reviews?: boolean
+          reward_proposals?: boolean
+          sound?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      planner_notifications: {
+        Row: {
+          actor_id: string | null
+          area: string
+          available_at: string
+          category: string
+          created_at: string
+          entity_id: string
+          event_key: string
+          household_id: string
+          id: string
+          kind: string
+          read_at: string | null
+          subject: string
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          area: string
+          available_at?: string
+          category: string
+          created_at?: string
+          entity_id: string
+          event_key: string
+          household_id: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          subject: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          area?: string
+          available_at?: string
+          category?: string
+          created_at?: string
+          entity_id?: string
+          event_key?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          subject?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planner_notifications_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       redemptions: {
         Row: {
           cost: number
@@ -616,12 +705,31 @@ export type Database = {
         Args: { _email: string; _role: string }
         Returns: string
       }
+      enqueue_planner_notification: {
+        Args: {
+          _actor: string
+          _area: string
+          _at?: string
+          _category: string
+          _entity: string
+          _household: string
+          _key: string
+          _kind: string
+          _recipient: string
+          _subject: string
+        }
+        Returns: undefined
+      }
       finish_chore_reminder: {
         Args: { _completion_id: string }
         Returns: undefined
       }
       join_household: {
         Args: { _name: string; _relation: string; _token: string }
+        Returns: undefined
+      }
+      mark_planner_notifications_read: {
+        Args: { _ids: string[] }
         Returns: undefined
       }
       my_family_user_ids: { Args: never; Returns: string[] }

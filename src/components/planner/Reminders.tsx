@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, Clock, X } from "lucide-react";
 import { toast } from "sonner";
@@ -14,16 +13,7 @@ export function Reminders() {
   const reminders = useQuery(remindersQuery);
   const family = useFamily();
   const now = usePlannerClock();
-  const seen = useRef(new Set<string>());
   const qc = useQueryClient();
-  useEffect(() => {
-    for (const item of reminders.data ?? []) {
-      if (reminderReady(item, now) && !seen.current.has(item.id)) {
-        seen.current.add(item.id);
-        toast(t("Ready now"), { description: item.reminder_label, duration: 10000 });
-      }
-    }
-  }, [now, reminders.data, t]);
   const finish = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("finish_chore_reminder", { _completion_id: id });
