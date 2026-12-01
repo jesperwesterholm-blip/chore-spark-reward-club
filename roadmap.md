@@ -1,5 +1,7 @@
 # Tasks
 - [ ] Add push notifications and user-selectable notification categories; requires a messaging connection.
+- [ ] Add personal unread counters for reward requests/results/redemptions and chore activity on desktop/mobile; verify approval and redemption end to end.
+- [ ] Verify an actual push arrives for reward approval and redemption after messaging setup and device permission.
 - [x] Remove reviewed child reward proposals from the admin queue while keeping the child's results; verified filtering tests, signed-in page, and approval/redemption code.
 - [x] Restrict child profile editing to household admins in the UI and database; verify admin edits and child/adult denial.
 - [x] Ensure only admins can promote members and automatically accept email-bound household invitations after signup/sign-in with the invited role.
