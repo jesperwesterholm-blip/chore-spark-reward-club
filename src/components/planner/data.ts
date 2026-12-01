@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { canManageHousehold, canManageTasks } from "@/lib/family";
+import { householdInviteToken } from "@/lib/invitations";
 
 const unwrap = <T,>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message);
@@ -20,10 +21,20 @@ export const rewardsQuery = queryOptions({
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
   queryFn: async () => {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    const invite = householdInviteToken(new URLSearchParams(window.location.search).get("invite"), sessionStorage.getItem("household-invite"), auth.user?.user_metadata?.["household_invite"]);
+    if (invite && auth.user) {
+      const accepted = await supabase.rpc("accept_household_invite", { _token: invite });
+      if (accepted.error) throw accepted.error;
+      sessionStorage.removeItem("household-invite");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("invite");
+      window.history.replaceState(null, "", url);
+    }
     await supabase.rpc("seed_household");
     const r = await supabase.from("household_profiles").select("*").maybeSingle();
     if (r.error) throw new Error(r.error.message);
-    const { data: auth } = await supabase.auth.getUser();
     if (!auth.user || !r.data) return r.data;
     const own = await supabase.from("family_profiles").select("current_status,return_home_at,presence_override").eq("user_id", auth.user.id).maybeSingle();
     if (own.error) throw new Error(own.error.message);

@@ -1,4 +1,7 @@
 export const translations: Record<string, readonly string[]> = {
+  "Your profile": ["Din profil", "Tu perfil", "Votre profil", "Dein Profil"],
+  "Confirm assignment": ["Bekräfta tilldelning", "Confirmar asignación", "Confirmer l’attribution", "Zuweisung bestätigen"],
+  "Only administrators can edit child profiles": ["Endast administratörer kan redigera barnprofiler", "Solo los administradores pueden editar perfiles infantiles", "Seuls les administrateurs peuvent modifier les profils des enfants", "Nur Administratoren können Kinderprofile bearbeiten"],
   "Last done: {date}": ["Senast gjort: {date}", "Última vez: {date}", "Dernière fois : {date}", "Zuletzt erledigt: {date}"],
   "Timer canceled": ["Timern avbruten", "Temporizador cancelado", "Minuteur annulé", "Timer abgebrochen"],
   "Cancel timer": ["Avbryt timer", "Cancelar temporizador", "Annuler le minuteur", "Timer abbrechen"],

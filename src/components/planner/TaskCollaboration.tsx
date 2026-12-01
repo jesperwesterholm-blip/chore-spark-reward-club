@@ -62,7 +62,7 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
       if (error) throw new Error(error.message);
       return kind;
     },
-    onSuccess: async (kind) => { await refresh(); if (kind === "comment") setBody(""); if (kind === "submit") { setShowSubmit(false); setFile(null); toast.success(t("Sent for adult approval")); } },
+    onSuccess: async (kind) => { await refresh(); if (kind === "assign") { toast.success(t("Assigned to {name}", { name: family.nameOf(child) })); setChild(""); } if (kind === "comment") setBody(""); if (kind === "submit") { setShowSubmit(false); setFile(null); toast.success(t("Sent for adult approval")); } },
     onError: (e) => toast.error(t(e.message)),
   });
   const editable = family.canManage || assignments.data?.some((a) => a.chore_id === chore.id && a.assigned_to === family.data?.userId);
@@ -76,7 +76,7 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
     {chore.claimed_by && !completed && <p className="flex items-center gap-2 break-words text-sm font-medium text-primary"><UserCheck className="size-4 shrink-0" />{t("{name} is taking this", { name: family.nameOf(chore.claimed_by) })}</p>}
     <div className="flex flex-wrap items-center gap-2">
       {family.canManage && !completed && !assignment && <Button variant={chore.claimed_by === family.data?.userId ? "secondary" : "outline"} size="sm" disabled={action.isPending || Boolean(chore.claimed_by && chore.claimed_by !== family.data?.userId)} onClick={() => action.mutate({ kind: "claim" })}><UserCheck />{t(chore.claimed_by === family.data?.userId ? "Release task" : "I'll do it")}</Button>}
-      {family.canManage && !completed && !assignment && !chore.claimed_by && children.length > 0 && <div className="flex max-w-full flex-wrap gap-2"><select aria-label={t("Assign {name} to", { name: chore.name })} className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm" value={child} onChange={(e) => setChild(e.target.value)}><option value="">{t("Choose child")}</option>{children.map((m) => <option key={m.user_id} value={m.user_id}>{m.profile?.display_name || t("Family member")}</option>)}</select><Button size="sm" variant="outline" disabled={!child || action.isPending} onClick={() => action.mutate({ kind: "assign" })}>{t("Assign")}</Button></div>}
+      {family.canManage && !completed && !assignment && !chore.claimed_by && children.length > 0 && <div className="flex max-w-full flex-wrap gap-2"><select aria-label={t("Assign {name} to", { name: chore.name })} className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm" value={child} onChange={(e) => setChild(e.target.value)}><option value="">{t("Choose child")}</option>{children.map((m) => <option key={m.user_id} value={m.user_id}>{m.profile?.display_name || t("Family member")}</option>)}</select><Button size="sm" variant="outline" disabled={!child || action.isPending} onClick={() => action.mutate({ kind: "assign" })}>{t("Confirm assignment")}</Button></div>}
       <Button variant="ghost" size="sm" aria-expanded={showComments} onClick={() => setShowComments(!showComments)}><MessageSquare />{t("Comments")} ({relatedComments.length})</Button>
     </div>
     {assignment && <div className="space-y-3">

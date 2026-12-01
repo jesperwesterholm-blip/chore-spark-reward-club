@@ -1,4 +1,8 @@
 # Tasks
+- [x] Restrict child profile editing to household admins in the UI and database; verify admin edits and child/adult denial.
+- [x] Ensure only admins can promote members and automatically accept email-bound household invitations after signup/sign-in with the invited role.
+- [x] Keep children seeing only their assigned chores, following the corrected request.
+- [x] Add clear assignment confirmation and verify the saved task appears in the child's list.
 - [x] Add separate saved adult and child counts and verify their AI context and reload behavior.
 - [x] Explain that custom rooms persist after Save household and reload.
 - [x] Make Klädkammare translation reliable with capitalization and missing saved room metadata; verify language switching and reload.

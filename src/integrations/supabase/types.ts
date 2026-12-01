@@ -524,6 +524,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_household_invite: { Args: { _token: string }; Returns: undefined }
       assign_chore: {
         Args: { _chore_id: string; _user_id: string }
         Returns: string

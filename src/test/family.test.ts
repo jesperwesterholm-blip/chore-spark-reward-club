@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { canManageHousehold, canManageTasks, canSubmitAssignment } from "@/lib/family";
+import { canEditFamilyProfile, canManageHousehold, canManageTasks, canSubmitAssignment } from "@/lib/family";
 import { supportsProgramCycle } from "@/lib/reminders";
 describe("family permissions", () => {
+  it("only an administrator may edit a child profile", () => {
+    expect(canEditFamilyProfile("admin", "parent", "kid", "child")).toBe(true);
+    expect(canEditFamilyProfile("adult", "parent", "kid", "child")).toBe(false);
+    expect(canEditFamilyProfile("child", "kid", "kid", "child")).toBe(false);
+    expect(canEditFamilyProfile(undefined, "kid", "kid", "child")).toBe(false);
+  });
+  it("adults keep self-editing without editing other adult profiles", () => {
+    expect(canEditFamilyProfile("adult", "parent", "parent", "adult")).toBe(true);
+    expect(canEditFamilyProfile("admin", "parent", "other", "adult")).toBe(false);
+  });
   it("only administrators can change household settings", () => {
     expect(canManageHousehold("admin")).toBe(true);
     expect(canManageHousehold("adult")).toBe(false);
