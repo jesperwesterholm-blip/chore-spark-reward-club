@@ -27,3 +27,11 @@
 - [x] Fix canceled timers staying visible; verify active reminder cancellation and timer-setting removal.
 - [x] Hide completed-list items after 24 hours while preserving last-done timestamps, history, points and recurrence.
 - [x] Base suggested rewards on profile type and age.
+- [x] Make now/home AI suggestions selectable through the existing chore reservation flow.
+- [x] Show profile/age-based standard reward choices, adult creation and admin-only child approval.
+- [x] Let children propose rewards with AI prices; verify admin approval and final price.
+- [x] Replace legacy English standard reward cards with translated profile-suitable choices; personalize AI ideas using the profile's own redemption history.
+- [x] Scope approved child proposals to the proposing profile in lists and redemption, preserving past redemptions.
+- [x] Make admin-created rewards personal by default; let admins choose a child/adult beneficiary and separate legacy rewards by profile type.
+- [x] Allow every adult to add personal rewards at an AI-set price; keep child approval admin-only.
+- [x] Show parents a live child redemption list with child name, reward, cost and timestamp.

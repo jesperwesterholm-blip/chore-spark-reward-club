@@ -1,0 +1,1 @@
+CREATE INDEX reward_proposals_reward_idx ON public.reward_proposals(reward_id); CREATE INDEX reward_proposals_proposer_idx ON public.reward_proposals(proposed_by,created_at DESC);

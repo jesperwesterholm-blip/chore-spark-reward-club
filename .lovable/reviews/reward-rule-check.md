@@ -1,0 +1,7 @@
+# Checked rules
+- AI chore choices must be actionable without granting points: read and exercised now suggestions and shared now/home SuggestionList, TaskCollaboration, claim_chore; event and starter choices already support adding selected tasks. Existing completion/undo tests passed.
+- Rewards belong to their selected person, not another profile: read rewardsQuery, rewardsForProfileQuery, RewardProposals, RewardsTab, review_reward_proposal, redeem_reward and reward RLS. Exercised child approval, admin-created own and child-targeted rewards, reload, and denied cross-profile redemption.
+- Every adult can add own AI-priced rewards; only admins approve child proposals: read creation UI and insertion policies; exercised non-admin adult creation and child proposal/approval.
+- Standard choices and suggestions fit profile/age and selected language: read standardRewards, rewardDisplayName, LanguageProvider, authenticated rewards-mode profile/history reads and prompt; exercised Swedish child suggestions. Historical redemption records remain unchanged.
+- Parents see children's redemptions: read redemptions RLS, historyQuery, childRedemptionsQuery and RewardsTab; exercised child chore submission, admin approval, redemption and parent readback showing name, reward, cost and time.
+- No background job handles rewards. Read seed_household: new defaults are adult-suitable and the recipient trigger scopes them to the creator; retired generic defaults remain stored but cannot be redeemed.

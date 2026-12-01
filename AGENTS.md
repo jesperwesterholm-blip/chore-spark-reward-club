@@ -51,3 +51,5 @@ use the editor.
 - Personal presence lives on family_profiles and overrides the shared weekly schedule without granting household-edit permissions. Why: each person's whereabouts must be independent.
 - Chore sorting derives room/category from multilingual names and resolved household rooms, falling back to General/Other; all lists share filters and duration sorting. Why: existing chores need useful organization without altering stored household data.
 - Completed-list visibility expires after 24 hours using timestamps, without deleting ledger or changing recurrence; To do retains last-done details. Why: list cleanup must preserve points and household history.
+- Reward proposals use RLS; admin review atomically creates a beneficiary-scoped reward; lists and redemption enforce that scope, and AI reads own history server-side. Why: child requests and preferences must stay personal.
+- Now/home suggestions reserve existing chores via claim_chore. Why: selection must share conflict and completion protection with the chore list.

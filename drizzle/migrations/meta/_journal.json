@@ -99,6 +99,55 @@
       "when": 1796088273325,
       "tag": "0013_automatic_household_invitation_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796089223969,
+      "tag": "0014_reward_proposals_admin_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796089327216,
+      "tag": "0015_reward_proposal_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796089393692,
+      "tag": "0016_profile_suitable_initial_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796089465878,
+      "tag": "0017_retire_legacy_generic_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796089557102,
+      "tag": "0018_personal_approved_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796089651011,
+      "tag": "0019_reward_recipient_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796089703678,
+      "tag": "0020_adult_personal_reward_creation",
+      "breakpoints": true
     }
   ]
 }

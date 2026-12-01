@@ -1,0 +1,1 @@
+ALTER POLICY family_rewards_insert ON public.rewards WITH CHECK(user_id=(select public.my_household_owner()) AND ((select public.my_household_role())='admin' OR ((select public.my_household_role())='adult' AND beneficiary_id=(select auth.uid()))));

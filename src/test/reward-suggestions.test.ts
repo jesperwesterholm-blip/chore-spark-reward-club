@@ -9,6 +9,13 @@ const members = [
 ];
 
 describe("reward suggestion requester", () => {
+  it("only includes the asking profile's reward choices", () => {
+    const ctx = rewardSuggestionContext({ name: "Elsa", account_type: "child", age: 7 }, [], [], [
+      { user_id: "kid-1", reward_name: "Park trip", cost: 20, redeemed_at: "2026-12-01" },
+      { user_id: "parent-1", reward_name: "Coffee", cost: 30, redeemed_at: "2026-12-01" },
+    ], "kid-1");
+    expect(ctx.personal_reward_history).toEqual([{ name: "Park trip", cost: 20, chosen_at: "2026-12-01" }]);
+  });
   it("uses the asking person's own profile type and age", () => {
     expect(rewardRequester("kid-1", "child", members)).toEqual({ name: "Elsa", account_type: "child", age: 7 });
     expect(rewardRequester("parent-1", "admin", members)).toEqual({ name: "Jesper", account_type: "admin", age: 41 });

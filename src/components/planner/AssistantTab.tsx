@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { availabilityQuery, choresQuery, profileQuery } from "./data";
+import { availabilityQuery, choresQuery, profileQuery, useFamily } from "./data";
+import { isCompleted } from "@/lib/schedule";
 import { householdContext } from "./context";
 import { useAsk, type NowResult } from "./useAsk";
 import { season, timeOfDay } from "@/lib/schedule";
@@ -25,15 +26,32 @@ function useContextData() {
 
 function SuggestionList({ r }: { r: NowResult }) {
   const { t, language } = useLanguage();
+  const now = usePlannerClock();
+  const chores = useQuery(choresQuery);
+  const family = useFamily();
+  const qc = useQueryClient();
+  const claim = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("claim_chore", { _chore_id: id, _claim: true });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["chores"] }); toast.success(t("Assigned")); },
+    onError: (e) => toast.error(t(e.message)),
+  });
   return (
     <div className="space-y-2 rounded-xl border border-primary/40 bg-accent/50 p-4">
       <p className="font-medium">{r.message}</p>
-      {r.suggestions.map((s, i) => (
+      {r.suggestions.map((s, i) => {
+        const chore = chores.data?.find((c) => c.id === s.chore_id);
+        return (
         <div key={i} className="rounded-lg bg-background p-3">
           <div className="font-medium">{s.name} <span className="text-sm font-normal text-muted-foreground">· {s.minutes} min</span></div>
           <div className="text-sm text-muted-foreground">{s.reason}</div>
+          {chore && <Button className="mt-2 h-auto min-h-10 max-w-full whitespace-normal" variant="outline" disabled={claim.isPending || isCompleted(chore, now) || !!chore.claimed_by} onClick={() => claim.mutate(chore.id)}>
+            {chore.claimed_by ? t("{name} is taking this", { name: family.nameOf(chore.claimed_by) }) : isCompleted(chore, now) ? t("Completed") : t("I'll do it")}
+          </Button>}
         </div>
-      ))}
+      ); })}
       {r.reminders.length > 0 && (
         <ul className="space-y-1 text-sm">
           {r.reminders.map((m, i) => <li key={i}>🔔 {m}</li>)}

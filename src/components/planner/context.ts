@@ -53,9 +53,12 @@ export function rewardSuggestionContext(
   requester: RewardRequester,
   rewards: { name: string; cost: number }[],
   chores: { name: string; points: number; minutes: number }[],
+  redemptions: { user_id: string; reward_name: string; cost: number; redeemed_at: string }[] = [],
+  userId = "",
 ) {
   return {
     requester,
+    personal_reward_history: redemptions.filter((r) => r.user_id === userId).map((r) => ({ name: r.reward_name, cost: r.cost, chosen_at: r.redeemed_at })),
     existing_rewards: rewards.map((r) => ({ name: r.name, cost: r.cost })),
     chore_economy: chores.map((c) => ({ name: c.name, points: c.points, minutes: c.minutes })),
   };

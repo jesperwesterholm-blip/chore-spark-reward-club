@@ -16,7 +16,22 @@ export const choresQuery = queryOptions({
 });
 export const rewardsQuery = queryOptions({
   queryKey: ["rewards"],
-  queryFn: async () => unwrap(await supabase.from("rewards").select("*").order("cost").limit(300)),
+  queryFn: async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) throw new Error("Sign in first");
+    return unwrap(await supabase.from("rewards").select("*").eq("archived", false).or(`beneficiary_id.is.null,beneficiary_id.eq.${data.user.id}`).order("cost").limit(300));
+  },
+});
+export const rewardsForProfileQuery = (userId: string) => queryOptions({
+  queryKey: ["rewards", userId],
+  queryFn: async () => unwrap(await supabase.from("rewards").select("*").eq("archived", false).eq("beneficiary_id", userId).order("cost").limit(300)),
+  enabled: Boolean(userId),
+  refetchInterval: 15_000,
+});
+export const rewardProposalsQuery = queryOptions({
+  queryKey: ["reward-proposals"],
+  queryFn: async () => unwrap(await supabase.from("reward_proposals").select("*").order("created_at", { ascending: false }).limit(300)),
+  refetchInterval: 15_000,
 });
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
@@ -65,6 +80,12 @@ export const historyQuery = queryOptions({
     ]);
     return { completions: unwrap(c), redemptions: unwrap(r) };
   },
+  refetchInterval: 15_000,
+});
+export const childRedemptionsQuery = (children: string[]) => queryOptions({
+  queryKey: ["child-redemptions", children],
+  queryFn: async () => children.length === 0 ? [] : unwrap(await supabase.from("redemptions").select("*").in("user_id", children).order("redeemed_at", { ascending: false }).limit(100)),
+  refetchInterval: 15_000,
 });
 
 export type Chore = Awaited<ReturnType<typeof choresQuery.queryFn & {}>>[number];

@@ -492,8 +492,70 @@ export type Database = {
           },
         ]
       }
+      reward_proposals: {
+        Row: {
+          created_at: string
+          final_cost: number | null
+          household_id: string
+          id: string
+          name: string
+          price_reason: string
+          proposed_by: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reward_id: string | null
+          status: string
+          suggested_cost: number
+        }
+        Insert: {
+          created_at?: string
+          final_cost?: number | null
+          household_id: string
+          id?: string
+          name: string
+          price_reason?: string
+          proposed_by: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_id?: string | null
+          status?: string
+          suggested_cost: number
+        }
+        Update: {
+          created_at?: string
+          final_cost?: number | null
+          household_id?: string
+          id?: string
+          name?: string
+          price_reason?: string
+          proposed_by?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_id?: string | null
+          status?: string
+          suggested_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_proposals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_proposals_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rewards: {
         Row: {
+          archived: boolean
+          beneficiary_id: string | null
           cost: number
           created_at: string
           id: string
@@ -502,6 +564,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived?: boolean
+          beneficiary_id?: string | null
           cost: number
           created_at?: string
           id?: string
@@ -510,6 +574,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived?: boolean
+          beneficiary_id?: string | null
           cost?: number
           created_at?: string
           id?: string
@@ -568,6 +634,10 @@ export type Database = {
       review_chore: {
         Args: { _approve: boolean; _assignment_id: string; _comment?: string }
         Returns: number
+      }
+      review_reward_proposal: {
+        Args: { _approve: boolean; _cost: number; _proposal_id: string }
+        Returns: undefined
       }
       revoke_household_invite: {
         Args: { _invite_id: string }
