@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { askAssistant } from "@/lib/assistant.functions";
 import { LANGUAGES, useLanguage } from "@/lib/language";
 
-type Mode = "starter" | "balance" | "now" | "home" | "event" | "price" | "rooms";
+type Mode = "starter" | "balance" | "now" | "home" | "event" | "price" | "rooms" | "rewards";
 
 export function useAsk<T>(mode: Mode) {
   const { language, t } = useLanguage();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEditFamilyProfile, canManageHousehold, canManageTasks, canSubmitAssignment } from "@/lib/family";
+import { canEditFamilyProfile, canManageHousehold, canManageTasks, canSubmitAssignment, taskComments } from "@/lib/family";
 import { supportsProgramCycle } from "@/lib/reminders";
 describe("family permissions", () => {
   it("only an administrator may edit a child profile", () => {
@@ -29,6 +29,34 @@ describe("family permissions", () => {
     expect(canSubmitAssignment("child", "child-2", "child-1", "assigned")).toBe(false);
     expect(canSubmitAssignment("child", "child-1", "child-1", "submitted")).toBe(false);
     expect(canSubmitAssignment("adult", "child-1", "child-1", "assigned")).toBe(false);
+  });
+});
+describe("task comment thread", () => {
+  const assignment = (over: Partial<{ id: string; comment: string; review_comment: string; submitted_at: string | null; reviewed_at: string | null; assigned_to: string; reviewed_by: string | null }>) => ({
+    id: "a1", comment: "", review_comment: "", submitted_at: null, reviewed_at: null, assigned_to: "kid-1", reviewed_by: null, ...over,
+  });
+  const names = (id: string | null) => (id === "kid-1" ? "Elsa" : id === "parent-1" ? "Jesper" : "Family member");
+  it("counts the adult's approval comment", () => {
+    const approved = assignment({ comment: "Rummet är städat", review_comment: "Bra gjort!", submitted_at: "2026-12-01T10:00:00Z", reviewed_at: "2026-12-01T10:05:00Z", reviewed_by: "parent-1" });
+    const thread = taskComments([], null, approved, names);
+    expect(thread.map((c) => c.author)).toEqual(["Elsa", "Jesper"]);
+    expect(thread.map((c) => c.body)).toEqual(["Rummet är städat", "Bra gjort!"]);
+  });
+  it("counts a submitted note that is still awaiting approval", () => {
+    const submitted = assignment({ comment: "Jag är klar", submitted_at: "2026-12-01T09:00:00Z" });
+    expect(taskComments([], submitted, null, names).map((c) => c.body)).toEqual(["Jag är klar"]);
+  });
+  it("counts a return note on a returned task", () => {
+    const returned = assignment({ comment: "Jag är klar", review_comment: "Gör rent fönstret igen", submitted_at: "2026-12-01T09:00:00Z", reviewed_at: "2026-12-01T09:30:00Z", reviewed_by: "parent-1" });
+    expect(taskComments([], returned, null, names).map((c) => c.author)).toEqual(["Elsa", "Jesper"]);
+  });
+  it("keeps household comments and approval notes together in time order", () => {
+    const stored = [{ id: "c1", author_name: "Maria", body: "Jag tar den", created_at: "2026-12-01T08:00:00Z" }];
+    const approved = assignment({ comment: "Klart", review_comment: "Tack!", submitted_at: "2026-12-01T10:00:00Z", reviewed_at: "2026-12-01T10:05:00Z", reviewed_by: "parent-1" });
+    expect(taskComments(stored, null, approved, names).map((c) => c.body)).toEqual(["Jag tar den", "Klart", "Tack!"]);
+  });
+  it("ignores empty submission and review notes", () => {
+    expect(taskComments([], assignment({}), null, names)).toEqual([]);
   });
 });
 describe("program time", () => {

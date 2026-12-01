@@ -2,18 +2,20 @@ import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Gift, Plus, Scale, Trash2 } from "lucide-react";
+import { Gift, Plus, Scale, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { validPrice, type PriceResult } from "@/lib/pricing";
+import { roleLabel } from "@/lib/family";
 import { availabilityQuery, balanceQuery, choresQuery, historyQuery, profileQuery, rewardsQuery, useFamily } from "./data";
-import { householdContext } from "./context";
+import { householdContext, rewardRequester, rewardSuggestionContext } from "./context";
 import { useAsk } from "./useAsk";
 
 type Balance = { chores: { id: string; points: number }[]; rewards: { id: string; cost: number }[]; note: string };
+type RewardIdeas = { note: string; rewards: { name: string; cost: number; reason: string }[] };
 
 export function RewardsTab() {
   const { t, language } = useLanguage();
@@ -67,6 +69,19 @@ export function RewardsTab() {
       if (error) throw error;
     },
     onSuccess: () => inv("rewards"),
+  });
+
+  const ideas = useAsk<RewardIdeas>("rewards");
+  const requester = family.data ? rewardRequester(family.data.userId, family.data.me.role, family.data.members) : null;
+  const addIdea = useMutation({
+    mutationFn: async (r: { name: string; cost: number }) => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Sign in first");
+      const { error } = await supabase.from("rewards").insert({ name: r.name.trim(), cost: r.cost, user_id: profile.data?.user_id ?? u.user.id });
+      if (error) throw error;
+    },
+    onSuccess: () => { inv("rewards"); toast.success(t("Reward added to the household list")); },
+    onError: (e) => toast.error(e.message),
   });
 
   const balancer = useAsk<Balance>("balance");
@@ -126,6 +141,27 @@ export function RewardsTab() {
           </div>
         </div>
       )}
+
+      {requester && <section className="space-y-3 rounded-xl border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-medium">{t("Suggested rewards for you")}</h3>
+          <Button variant="outline" className="h-10" disabled={ideas.isPending} onClick={() => ideas.mutate(rewardSuggestionContext(requester, rewards.data ?? [], chores.data ?? []))}>
+            <Sparkles />{ideas.isPending ? t("Thinking…") : t("Suggest rewards for me")}
+          </Button>
+        </div>
+        <p className="break-words text-sm text-muted-foreground">{t("For {name} · {type}", { name: requester.name, type: t(roleLabel(requester.account_type)) })}{requester.age != null ? ` · ${t("{age} years", { age: requester.age })}` : ""} · {t("Based on your profile type and age.")}</p>
+        {ideas.data && <p className="break-words text-sm">{ideas.data.note}</p>}
+        {ideas.data && <ul className="grid gap-3 sm:grid-cols-2">
+          {ideas.data.rewards.map((r) => <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-4">
+            <div className="min-w-0">
+              <div className="font-medium">{r.name}</div>
+              <div className="text-sm text-muted-foreground">⭐ {r.cost} {t("Points")}</div>
+              <p className="break-words text-sm">{r.reason}</p>
+            </div>
+            {family.canManage && <Button className="h-10 shrink-0" variant="outline" disabled={addIdea.isPending} onClick={() => addIdea.mutate(r)}><Plus />{t("Add to list")}</Button>}
+          </li>)}
+        </ul>}
+      </section>}
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {rewards.data?.map((r) => (

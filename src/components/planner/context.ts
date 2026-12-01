@@ -34,3 +34,29 @@ export function householdContext(
     })),
   };
 }
+
+export type HouseholdMemberLite = { user_id: string; role: string; profile?: { display_name?: string | null; age?: number | null } | null | undefined };
+export type RewardRequester = { name: string; account_type: string; age: number | null };
+
+// Who is asking: their household role and the age they saved in their own profile.
+export const rewardRequester = (userId: string, role: string, members: readonly HouseholdMemberLite[]): RewardRequester => {
+  const own = members.find((m) => m.user_id === userId)?.profile;
+  const age = own?.age;
+  return {
+    name: own?.display_name?.trim() || "Family member",
+    account_type: role,
+    age: typeof age === "number" && age >= 0 && age <= 120 ? Math.round(age) : null,
+  };
+};
+
+export function rewardSuggestionContext(
+  requester: RewardRequester,
+  rewards: { name: string; cost: number }[],
+  chores: { name: string; points: number; minutes: number }[],
+) {
+  return {
+    requester,
+    existing_rewards: rewards.map((r) => ({ name: r.name, cost: r.cost })),
+    chore_economy: chores.map((c) => ({ name: c.name, points: c.points, minutes: c.minutes })),
+  };
+}

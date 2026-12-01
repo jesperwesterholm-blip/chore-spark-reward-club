@@ -1,6 +1,6 @@
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 
-type Mode = "starter" | "balance" | "now" | "home" | "event" | "price" | "rooms";
+type Mode = "starter" | "balance" | "now" | "home" | "event" | "price" | "rooms" | "rewards";
 const str = { type: "string" } as const;
 const int = { type: "integer" } as const;
 const obj = (props: Record<string, unknown>) => ({
@@ -21,6 +21,10 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
   price: {
     task: "Choose a positive integer amount for the new_item only. For kind=chore it is the points earned; for kind=reward it is the redemption cost. Use all existing chores and rewards as the household's economy: consider chore effort, minutes, household size, reward value and how many chores should earn it. Do not change existing entries. Give a short reason. Never use zero or negative amounts.",
     schema: obj({ amount: int, reason: str }),
+  },
+  rewards: {
+    task: "Suggest 3-5 rewards for the person in requester. Base every reward first on that person's account_type (child, adult or administrator) and age, then on the household's points economy. A young child gets things like a sticker chart, an extra bedtime story, a small treat or choosing the weekend breakfast; an older child gets extra screen time, choosing a meal, a later bedtime or a park trip; a teenager gets a trip with friends, choosing the film, a late weekend curfew or a favourite takeout; an adult gets a quiet evening, a favourite coffee, picking the restaurant, a long bath or a hobby hour. Costs must be earnable: use chore_economy and existing_rewards so each reward needs a realistic number of chores. Never repeat an existing reward name. Keep names short. Give a one-line reason that mentions the profile type or age.",
+    schema: obj({ note: str, rewards: arr(obj({ name: str, cost: int, reason: str })) }),
   },
   starter: {
     task: "Suggest 8-12 chores that fit this household (home type, rooms, people, kids, pets). Use room_types and household.room_details to understand custom rooms; interpret unclassified names in their original language. Include relevant chores for custom rooms: a walk-in closet/klädkammare needs organizing clothing, dusting shelves and vacuuming, not washing-machine maintenance. For each give how often it should be done (frequency_days, 1=daily, 7=weekly...), estimated minutes, fair points (roughly 1 point per 2 minutes of effort, more for unpleasant tasks) and a one-line reason. Skip chores already in the list.",

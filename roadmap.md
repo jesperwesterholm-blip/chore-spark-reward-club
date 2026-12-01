@@ -26,3 +26,4 @@
 - [x] Add chore sorting/filtering by room, task category and estimated time.
 - [x] Fix canceled timers staying visible; verify active reminder cancellation and timer-setting removal.
 - [x] Hide completed-list items after 24 hours while preserving last-done timestamps, history, points and recurrence.
+- [x] Base suggested rewards on profile type and age.

@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/lib/language";
-import { canSubmitAssignment } from "@/lib/family";
+import { canSubmitAssignment, taskComments } from "@/lib/family";
 import { assignmentsQuery, commentsQuery, useFamily, type Chore } from "./data";
 
 export function TaskCollaboration({ chore, completed }: { chore: Chore; completed: boolean }) {
@@ -35,7 +35,7 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const [child, setChild] = useState("");
-  const relatedComments = (comments.data ?? []).filter((c) => c.chore_id === chore.id).reverse();
+  const thread = taskComments((comments.data ?? []).filter((c) => c.chore_id === chore.id), assignment, latestApproved, family.nameOf);
   const refresh = () => Promise.all(["chores", "assignments", "balance", "history", "reminders", "completion-names", "chore-comments"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   const photoPath = assignment?.photo_path ?? (completed ? latestApproved?.photo_path : null);
   const photo = useQuery({ queryKey: ["evidence", photoPath], enabled: Boolean(photoPath) && (showSubmit || assignment?.status === "submitted" || completed), staleTime: 240_000,
@@ -77,7 +77,7 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
     <div className="flex flex-wrap items-center gap-2">
       {family.canManage && !completed && !assignment && <Button variant={chore.claimed_by === family.data?.userId ? "secondary" : "outline"} size="sm" disabled={action.isPending || Boolean(chore.claimed_by && chore.claimed_by !== family.data?.userId)} onClick={() => action.mutate({ kind: "claim" })}><UserCheck />{t(chore.claimed_by === family.data?.userId ? "Release task" : "I'll do it")}</Button>}
       {family.canManage && !completed && !assignment && !chore.claimed_by && children.length > 0 && <div className="flex max-w-full flex-wrap gap-2"><select aria-label={t("Assign {name} to", { name: chore.name })} className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm" value={child} onChange={(e) => setChild(e.target.value)}><option value="">{t("Choose child")}</option>{children.map((m) => <option key={m.user_id} value={m.user_id}>{m.profile?.display_name || t("Family member")}</option>)}</select><Button size="sm" variant="outline" disabled={!child || action.isPending} onClick={() => action.mutate({ kind: "assign" })}>{t("Confirm assignment")}</Button></div>}
-      <Button variant="ghost" size="sm" aria-expanded={showComments} onClick={() => setShowComments(!showComments)}><MessageSquare />{t("Comments")} ({relatedComments.length})</Button>
+      <Button variant="ghost" size="sm" aria-expanded={showComments} onClick={() => setShowComments(!showComments)}><MessageSquare />{t("Comments")} ({thread.length})</Button>
     </div>
     {assignment && <div className="space-y-3">
       <p className="flex flex-wrap items-center gap-2 text-sm"><span>{t("Assigned to {name}", { name: family.nameOf(assignment.assigned_to) })}</span><Badge variant="secondary">{t(assignment.status === "submitted" ? "Awaiting approval" : assignment.status === "returned" ? "Needs another look" : "Assigned")}</Badge><span className="text-muted-foreground">⭐ {assignment.points} {t("pts")}</span></p>
@@ -98,8 +98,8 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
     {completed && latestApproved?.review_comment && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><span className="font-medium">{t("Adult's comment")}{latestApproved.reviewed_by ? ` · ${family.nameOf(latestApproved.reviewed_by)}` : ""}:</span> {latestApproved.review_comment}</p>}
     {completed && photo.data && <img src={photo.data} alt={t("Completed task photo")} className="max-h-48 max-w-full rounded-lg object-contain" />}
     {showComments && <div className="space-y-3">
-      {relatedComments.map((c) => <div key={c.id} className="border-l-2 border-primary/30 pl-3 text-sm"><p className="break-words font-medium">{c.author_name} <span className="text-xs font-normal text-muted-foreground">{new Date(c.created_at).toLocaleString(language)}</span></p><p className="whitespace-pre-wrap break-words">{c.body}</p></div>)}
-      {relatedComments.length === 0 && <p className="text-sm text-muted-foreground">{t("No comments yet.")}</p>}
+      {thread.map((c) => <div key={c.id} className="border-l-2 border-primary/30 pl-3 text-sm"><p className="break-words font-medium">{c.author} {c.at && <span className="text-xs font-normal text-muted-foreground">{new Date(c.at).toLocaleString(language)}</span>}</p><p className="whitespace-pre-wrap break-words">{c.body}</p></div>)}
+      {thread.length === 0 && <p className="text-sm text-muted-foreground">{t("No comments yet.")}</p>}
       {editable && !canSubmit && <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); action.mutate({ kind: "comment" }); }}><div className="min-w-0 flex-1 space-y-1"><Label htmlFor={`comment-${chore.id}`}>{t("Add a comment")}</Label><Textarea id={`comment-${chore.id}`} required maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} /></div><Button type="submit" size="icon" title={t("Post comment")} aria-label={t("Post comment")} disabled={!body.trim() || action.isPending}><Send /></Button></form>}
     </div>}
   </div>;
