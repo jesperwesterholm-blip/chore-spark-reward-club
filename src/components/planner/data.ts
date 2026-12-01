@@ -19,7 +19,9 @@ export const profileQuery = queryOptions({
   queryKey: ["profile"],
   queryFn: async () => {
     await supabase.rpc("seed_household");
-    return unwrap(await supabase.from("household_profiles").select("*").maybeSingle());
+    const r = await supabase.from("household_profiles").select("*").maybeSingle();
+    if (r.error) throw new Error(r.error.message);
+    return r.data;
   },
 });
 export const availabilityQuery = queryOptions({

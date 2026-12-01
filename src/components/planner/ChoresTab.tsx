@@ -177,7 +177,7 @@ export function ChoresTab() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{c.name}</span>
-                {isOverdue(c, now) && <Badge variant="secondary" className="bg-amber-100 text-amber-900">Time to do this</Badge>}
+                {isOverdue(c, now) && <Badge variant="secondary" className="bg-warning text-warning-foreground">Time to do this</Badge>}
                 {c.one_off && <Badge variant="outline">One-off{c.due_date ? ` · ${c.due_date}` : ""}</Badge>}
               </div>
               <div className="text-sm text-muted-foreground">
