@@ -1,0 +1,65 @@
+import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+
+type Mode = "starter" | "balance" | "now" | "home" | "event";
+const str = { type: "string" } as const;
+const int = { type: "integer" } as const;
+const obj = (props: Record<string, unknown>) => ({
+  type: "object",
+  properties: props,
+  required: Object.keys(props),
+  additionalProperties: false,
+});
+const arr = (items: unknown) => ({ type: "array", items });
+
+const suggestion = obj({ chore_id: str, name: str, minutes: int, reason: str });
+
+const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
+  starter: {
+    task: "Suggest 8-12 chores that fit this household (home type, rooms, people, kids, pets). For each give how often it should be done (frequency_days, 1=daily, 7=weekly...), estimated minutes, fair points (roughly 1 point per 2 minutes of effort, more for unpleasant tasks) and a one-line reason. Skip chores already in the list.",
+    schema: obj({ chores: arr(obj({ name: str, minutes: int, frequency_days: int, points: int, reason: str })) }),
+  },
+  balance: {
+    task: "Set fair points for every chore (by effort, time and household size) and fair costs for every reward so a reward feels earned after a sensible amount of work. Return every chore and reward by id, plus a short note explaining the logic.",
+    schema: obj({ chores: arr(obj({ id: str, points: int })), rewards: arr(obj({ id: str, cost: int })), note: str }),
+  },
+  now: {
+    task: "The user has the given minutes available right now. Suggest exactly 3 chores from their list that fit the time, time of day and season, prioritising overdue or long-neglected ones. Use the chore's id as chore_id. Add friendly short reminders for overdue chores, and a one-sentence message.",
+    schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
+  },
+  home: {
+    task: "The user is not at home now. Using their schedule, say when they get home and how much free time they likely have, then list 2-4 chores from their list (id as chore_id) that are most worth doing once home. message should read like: 'Home at 17:00 — about 40 minutes before dinner.' reminders: overdue items.",
+    schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
+  },
+  event: {
+    task: "Create a short checklist (5-10 items) of chores to do before the given event and date, tailored to the household. Give minutes, fair points and when to do it (e.g. 'Day before').",
+    schema: obj({ items: arr(obj({ name: str, minutes: int, points: int, when: str })) }),
+  },
+};
+
+export async function runAssistant(mode: Mode, context: string) {
+  const { task, schema } = MODES[mode];
+  try {
+    const stream = await streamResponse({
+      model: "openai/gpt-6.1-sol",
+      instructions:
+        "You are a warm, practical household chore planner for families. Keep text short and friendly. Answer in English.",
+      input: [{ role: "user", content: `${task}\n\nHousehold data (JSON):\n${context}` }],
+      text: { format: { type: "json_schema", name: mode, schema, strict: true } },
+    });
+    let out = "";
+    for await (const ev of stream) {
+      if (ev.type === "response.output_text.delta") out += ev.delta;
+    }
+    JSON.parse(out);
+    return { ok: true as const, json: out };
+  } catch (e) {
+    console.error("assistant failed", e);
+    const msg =
+      e instanceof GatewayError && e.httpStatus === 402
+        ? "AI credits have run out for this workspace."
+        : e instanceof GatewayError && e.httpStatus === 429
+          ? "The assistant is busy — try again in a minute."
+          : "The assistant couldn't answer right now. Please try again.";
+    return { ok: false as const, error: msg };
+  }
+}
