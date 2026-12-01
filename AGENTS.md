@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Household size uses explicit adult_count and child_count with people_count saved as their sum; householdCounts derives legacy counts and feeds AI context independently of optional ages. Why: child count must not depend on supplying ages, and existing households must remain usable.
 - Auth gate is client-side in src/routes/index.tsx; data reads use the browser Supabase client under RLS (owner-scoped by user_id). Why: single-page tabbed app, SSR has no session.
 - Points and redemptions change only through DB functions complete_chore / undo_chore / redeem_reward, serialized per user; undone ledger rows are excluded from balances and history. Why: atomic duplicate prevention and balance checks.
 - Use isCompleted for chore list partitioning; DB completion eligibility mirrors the repeat interval, with one-off chores permanently completed and as-needed chores available after one day. Why: UI and reward eligibility must agree.

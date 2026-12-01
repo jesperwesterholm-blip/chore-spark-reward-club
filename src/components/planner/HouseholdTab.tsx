@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { availabilityQuery, profileQuery } from "./data";
 import { addRoom, roomDetailsFor, roomDisplayName, roomResultSchema, STANDARD_ROOMS } from "@/lib/rooms";
 import { useAsk } from "./useAsk";
+import { householdCounts, validHouseholdCounts } from "@/lib/household";
 
 const ROOMS = STANDARD_ROOMS;
 const PETS = ["Dog", "Cat", "Fish", "Bird", "Rabbit", "Other"];
@@ -24,7 +25,7 @@ export function HouseholdTab() {
   const qc = useQueryClient();
   const profile = useQuery(profileQuery);
   const avail = useQuery(availabilityQuery);
-  const [p, setP] = useState({ home_type: "apartment", rooms: [] as string[], people_count: 1, kids: "", pets: [] as string[], notes: "" });
+  const [p, setP] = useState({ home_type: "apartment", rooms: [] as string[], adult_count: 1, child_count: 0, kids: "", pets: [] as string[], notes: "" });
   const [roomName, setRoomName] = useState("");
   const roomOptions = [...new Set([...ROOMS, ...p.rooms])];
   const roomAI = useAsk<unknown>("rooms");
@@ -54,19 +55,22 @@ export function HouseholdTab() {
 
   useEffect(() => {
     const d = profile.data;
-    if (d) setP({ home_type: d.home_type, rooms: asStrings(d.rooms), people_count: d.people_count, kids: asStrings(d.kids).join(", "), pets: asStrings(d.pets), notes: d.notes ?? "" });
+    if (d) setP({ home_type: d.home_type, rooms: asStrings(d.rooms), ...householdCounts(d), kids: asStrings(d.kids).join(", "), pets: asStrings(d.pets), notes: d.notes ?? "" });
   }, [profile.data]);
 
   const save = useMutation({
     mutationFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sign in to save your household");
+      if (!validHouseholdCounts(p.adult_count, p.child_count)) throw new Error(t("Choose whole numbers with at least one person"));
       const { error } = await supabase.from("household_profiles").upsert({
         user_id: u.user.id,
         home_type: p.home_type,
         rooms: p.rooms,
         room_details: details,
-        people_count: p.people_count,
+        adult_count: p.adult_count,
+        child_count: p.child_count,
+        people_count: p.adult_count + p.child_count,
         kids: p.kids.split(",").map((s) => s.trim()).filter(Boolean),
         pets: p.pets,
         notes: p.notes || null,
@@ -130,14 +134,18 @@ export function HouseholdTab() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="people">{t("People living here")}</Label>
-            <Input id="people" type="number" min={1} value={p.people_count} onChange={(e) => setP({ ...p, people_count: Math.max(1, Number(e.target.value)) })} />
+            <Label htmlFor="adults">{t("Adults")}</Label>
+            <Input id="adults" type="number" min={0} step={1} value={p.adult_count} onChange={(e) => setP({ ...p, adult_count: Number(e.target.value) })} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="kids">{t("Kids' ages (comma separated)")}</Label>
-            <Input id="kids" value={p.kids} onChange={(e) => setP({ ...p, kids: e.target.value })} placeholder="e.g. 6, 10" />
+            <Label htmlFor="children">{t("Children")}</Label>
+            <Input id="children" type="number" min={0} step={1} value={p.child_count} onChange={(e) => setP({ ...p, child_count: Number(e.target.value) })} />
           </div>
         </div>
+        {p.child_count > 0 && <div className="space-y-1">
+          <Label htmlFor="kids">{t("Kids' ages (optional, comma separated)")}</Label>
+          <Input id="kids" value={p.kids} onChange={(e) => setP({ ...p, kids: e.target.value })} placeholder="e.g. 6, 10" />
+        </div>}
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("Pets")}</p>
           <div className="flex flex-wrap gap-2">

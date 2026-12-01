@@ -2,6 +2,7 @@ import type { Chore } from "./data";
 import { daysSince, isCompleted, isOverdue } from "@/lib/schedule";
 import { currentStatus, returnHomeTime } from "@/lib/presence";
 import { roomDetailsFor } from "@/lib/rooms";
+import { householdCounts } from "@/lib/household";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -18,7 +19,7 @@ export function householdContext(
     now: now.toString(),
     current_status: currentStatus(presence, availability, now),
     next_time_home: returnHomeTime(presence, availability, now)?.toString() ?? null,
-    household: profile,
+    household: profile && typeof profile === "object" ? { ...profile, ...householdCounts(profile) } : profile,
     room_types: rooms.flatMap((original) => details[original] ? [{ original, room_type: details[original].kind }] : []),
     schedule: availability.map((a) => `${DAYS[a.weekday]} ${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} ${a.status}`),
     chores: chores.map((c) => ({

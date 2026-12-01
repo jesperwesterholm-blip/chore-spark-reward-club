@@ -29,6 +29,13 @@
       "when": 1796085285599,
       "tag": "0003_custom_room_details",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796086338548,
+      "tag": "0004_household_adult_child_counts",
+      "breakpoints": true
     }
   ]
 }

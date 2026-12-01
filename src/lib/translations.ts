@@ -1,4 +1,8 @@
 export const translations: Record<string, readonly string[]> = {
+  "Adults": ["Vuxna", "Adultos", "Adultes", "Erwachsene"],
+  "Children": ["Barn", "Niños", "Enfants", "Kinder"],
+  "Kids' ages (optional, comma separated)": ["Barnens åldrar (valfritt, kommaseparerade)", "Edades de los niños (opcional, separadas por comas)", "Âges des enfants (facultatif, séparés par des virgules)", "Alter der Kinder (optional, kommagetrennt)"],
+  "Choose whole numbers with at least one person": ["Välj heltal med minst en person", "Elige números enteros con al menos una persona", "Choisissez des nombres entiers avec au moins une personne", "Wähle ganze Zahlen mit mindestens einer Person"],
   "Translating rooms…": ["Översätter rum…", "Traduciendo habitaciones…", "Traduction des pièces…", "Übersetze Räume…"],
   "Retry room translation": ["Försök översätta rum igen", "Reintentar traducción", "Réessayer la traduction", "Raumübersetzung erneut versuchen"],
   "Profile": ["Profil", "Perfil", "Profil", "Profil"],

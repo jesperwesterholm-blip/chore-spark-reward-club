@@ -141,6 +141,8 @@ export type Database = {
       }
       household_profiles: {
         Row: {
+          adult_count: number | null
+          child_count: number | null
           created_at: string
           current_status: string | null
           home_type: string
@@ -155,6 +157,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          adult_count?: number | null
+          child_count?: number | null
           created_at?: string
           current_status?: string | null
           home_type?: string
@@ -169,6 +173,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          adult_count?: number | null
+          child_count?: number | null
           created_at?: string
           current_status?: string | null
           home_type?: string

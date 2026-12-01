@@ -1,4 +1,6 @@
 # Tasks
+- [x] Add separate saved adult and child counts and verify their AI context and reload behavior.
+- [x] Explain that custom rooms persist after Save household and reload.
 - [x] Make Klädkammare translation reliable with capitalization and missing saved room metadata; verify language switching and reload.
 - [x] Add custom household rooms.
 - [x] Prevent repeated chore rewards and support atomic undo.
