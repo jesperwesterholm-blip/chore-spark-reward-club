@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/lib/language";
-import { validCycle } from "@/lib/reminders";
+import { supportsProgramCycle, validCycle } from "@/lib/reminders";
 import type { Chore } from "./data";
 
 export function ChoreTimer({ chore }: { chore: Chore }) {
@@ -19,13 +19,20 @@ export function ChoreTimer({ chore }: { chore: Chore }) {
   const [label, setLabel] = useState("");
   const save = useMutation({
     mutationFn: async (clear: boolean) => {
-      const values = clear ? { cycle_minutes: null, follow_up: null } : validCycle(Number(minutes), label);
+      if (clear) {
+        const { error } = await supabase.rpc("remove_chore_timer", { _chore_id: chore.id });
+        if (error) throw error;
+        return true;
+      }
+      const values = validCycle(Number(minutes), label);
       const { error } = await supabase.from("chores").update(values).eq("id", chore.id);
       if (error) throw error;
+      return false;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["chores"] }); setOpen(false); toast.success(t("Timer saved")); },
+    onSuccess: async (removed) => { await Promise.all(["chores", "reminders"].map((key) => qc.invalidateQueries({ queryKey: [key] }))); setOpen(false); toast.success(t(removed ? "Timer canceled" : "Timer saved")); },
     onError: (error) => toast.error(t(error.message)),
   });
+  if (!supportsProgramCycle(chore.name)) return null;
   return <Popover open={open} onOpenChange={(value) => { setOpen(value); if (value) { setMinutes(String(chore.cycle_minutes ?? 60)); setLabel(chore.follow_up ?? ""); } }}>
     <PopoverTrigger asChild><Button variant="ghost" size="icon" title={t("Set timer")} aria-label={t("Timer for {name}", { name: chore.name })}><Timer className={chore.cycle_minutes ? "text-primary" : ""} /></Button></PopoverTrigger>
     <PopoverContent align="end" className="max-w-[calc(100vw-2rem)] space-y-3">

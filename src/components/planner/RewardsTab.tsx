@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { validPrice, type PriceResult } from "@/lib/pricing";
-import { availabilityQuery, balanceQuery, choresQuery, historyQuery, profileQuery, rewardsQuery } from "./data";
+import { availabilityQuery, balanceQuery, choresQuery, historyQuery, profileQuery, rewardsQuery, useFamily } from "./data";
 import { householdContext } from "./context";
 import { useAsk } from "./useAsk";
 
@@ -18,6 +18,7 @@ type Balance = { chores: { id: string; points: number }[]; rewards: { id: string
 export function RewardsTab() {
   const { t, language } = useLanguage();
   const qc = useQueryClient();
+  const family = useFamily();
   const rewards = useQuery(rewardsQuery);
   const balance = useQuery(balanceQuery);
   const history = useQuery(historyQuery);
@@ -50,7 +51,7 @@ export function RewardsTab() {
       if (!u.user) throw new Error("Sign in first");
       const savedName = name.trim();
       const result = autoCost ? await pricing.mutateAsync({ ...householdContext(profile.data, avail.data ?? [], chores.data ?? []), rewards: rewards.data ?? [], kind: "reward", new_item: { name: savedName } }) : null;
-      const { error } = await supabase.from("rewards").insert({ name: savedName, cost: result ? validPrice(result) : Number(cost), user_id: u.user.id });
+      const { error } = await supabase.from("rewards").insert({ name: savedName, cost: result ? validPrice(result) : Number(cost), user_id: profile.data?.user_id ?? u.user.id });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -86,7 +87,7 @@ export function RewardsTab() {
 
   return (
     <div className="space-y-5">
-      <Button
+      {family.canManage && <Button
         variant="outline"
         className="h-11"
         disabled={balancer.isPending}
@@ -98,9 +99,9 @@ export function RewardsTab() {
         }
       >
         <Scale /> {balancer.isPending ? t("Balancing…") : t("Balance points with AI")}
-      </Button>
+      </Button>}
 
-      {balancer.data && (
+      {family.canManage && balancer.data && (
         <div className="space-y-3 rounded-xl border border-primary/40 bg-accent/50 p-4 text-sm">
           <p>{balancer.data.note}</p>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -136,7 +137,7 @@ export function RewardsTab() {
             <div className="flex shrink-0 gap-1">
               <Button className="h-10" disabled={bal < r.cost || redeem.isPending} onClick={() => redeem.mutate(r)}>
                 <Gift />{t("Redeem")}</Button>
-              {!r.is_default && (
+              {family.canManage && !r.is_default && (
                 <Button variant="ghost" size="icon" aria-label={t("Remove {name}", { name: r.name })} onClick={() => remove.mutate(r.id)}>
                   <Trash2 />
                 </Button>
@@ -146,7 +147,7 @@ export function RewardsTab() {
         ))}
       </ul>
 
-      <form
+      {family.canManage && <form
         className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_120px_auto] sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
@@ -163,21 +164,21 @@ export function RewardsTab() {
         </div>
         <Button type="submit" disabled={add.isPending}><Plus />{add.isPending ? t("Pricing…") : t("Add")}</Button>
         <label className="flex items-center gap-2 sm:col-span-3"><Checkbox checked={autoCost} onCheckedChange={(value) => setAutoCost(value === true)} />{t("AI chooses cost")}</label>
-      </form>
+      </form>}
 
       <div className="grid gap-4 text-sm sm:grid-cols-2">
         <div>
           <h3 className="mb-2 font-medium">{t("Recently done")}</h3>
           {history.data?.completions.length === 0 && <p className="text-muted-foreground">{t("Nothing yet.")}</p>}
           {history.data?.completions.map((c) => (
-            <div key={c.id} className="text-muted-foreground">+{c.points} · {c.chore_name} · {new Date(c.completed_at).toLocaleString(language)}</div>
+            <div key={c.id} className="break-words text-muted-foreground">+{c.points} · {c.chore_name} · {c.completed_by_name || family.nameOf(c.user_id)} · {new Date(c.completed_at).toLocaleString(language)}</div>
           ))}
         </div>
         <div>
           <h3 className="mb-2 font-medium">{t("Rewards used")}</h3>
           {history.data?.redemptions.length === 0 && <p className="text-muted-foreground">{t("Nothing yet.")}</p>}
           {history.data?.redemptions.map((r) => (
-            <div key={r.id} className="text-muted-foreground">−{r.cost} · {r.reward_name} · {new Date(r.redeemed_at).toLocaleString(language)}</div>
+            <div key={r.id} className="break-words text-muted-foreground">−{r.cost} · {r.reward_name} · {r.redeemed_by_name || family.nameOf(r.user_id)} · {new Date(r.redeemed_at).toLocaleString(language)}</div>
           ))}
         </div>
       </div>

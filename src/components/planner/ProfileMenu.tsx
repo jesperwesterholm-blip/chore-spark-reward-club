@@ -8,11 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LanguagePicker, useLanguage } from "@/lib/language";
+import { Link } from "@tanstack/react-router";
 import { currentStatus, usePlannerClock } from "@/lib/presence";
-import { availabilityQuery, profileQuery } from "./data";
+import { availabilityQuery, profileQuery, useFamily } from "./data";
 
 export function ProfileMenu() {
   const { t } = useLanguage();
+  const family = useFamily();
   const profile = useQuery(profileQuery);
   const availability = useQuery(availabilityQuery);
   const qc = useQueryClient();
@@ -24,10 +26,10 @@ export function ProfileMenu() {
   const labels = { home: "At home", work: "At work/school", away: "Not at home" };
   const save = useMutation({
     mutationFn: async (useSchedule: boolean) => {
-      if (!profile.data) throw new Error("Sign in first");
+      if (!profile.data || !family.data) throw new Error("Sign in first");
       const returnAt = !useSchedule && status !== "home" && back ? new Date(back) : null;
       if (returnAt && (!Number.isFinite(returnAt.getTime()) || returnAt <= new Date())) throw new Error(t("Choose a future return time"));
-      const { error } = await supabase.from("household_profiles").update({ current_status: useSchedule ? null : status, return_home_at: returnAt?.toISOString() ?? null }).eq("user_id", profile.data.user_id);
+      const { error } = await supabase.from("family_profiles").update({ presence_override: true, current_status: useSchedule ? null : status, return_home_at: returnAt?.toISOString() ?? null }).eq("user_id", family.data.userId);
       if (error) throw error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["profile"] }); setOpen(false); toast.success(t("Status saved")); },
@@ -44,6 +46,8 @@ export function ProfileMenu() {
     <PopoverTrigger asChild><Button variant="outline" size="icon" aria-label={t("Profile menu")} title={`${t("Profile")}: ${t(labels[actual])}`}><UserRound /></Button></PopoverTrigger>
     <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] space-y-4">
       <h2 className="font-semibold">{t("Profile")} · {t(labels[actual])}</h2>
+      <p className="break-words text-sm text-muted-foreground">{family.nameOf(family.data?.userId ?? null)}</p>
+      <Button asChild variant="outline" className="w-full" onClick={() => setOpen(false)}><Link to="/" search={{ tab: "household" }}>{t("Edit profile")}</Link></Button>
       <div className="grid gap-2">
         {([{ id: "home", label: "At home", icon: Home }, { id: "work", label: "At work/school", icon: Briefcase }, { id: "away", label: "Not at home", icon: MapPin }]).map((item) => <Button key={item.id} variant={status === item.id ? "default" : "outline"} aria-pressed={status === item.id} className="justify-start" onClick={() => setStatus(item.id)}><item.icon />{t(item.label)}</Button>)}
       </div>

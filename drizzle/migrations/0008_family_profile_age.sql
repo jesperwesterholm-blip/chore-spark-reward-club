@@ -1,0 +1,1 @@
+ALTER TABLE public.family_profiles ADD COLUMN age integer CHECK(age IS NULL OR age BETWEEN 0 AND 120);

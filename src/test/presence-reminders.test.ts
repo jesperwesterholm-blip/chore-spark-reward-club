@@ -38,4 +38,8 @@ describe("chore follow-up reminders", () => {
     expect(reminderReady({ ...reminder, undone_at: now.toISOString() }, now)).toBe(false);
     expect(reminderReady({ ...reminder, reminder_done_at: now.toISOString() }, now)).toBe(false);
   });
+  it("canceling a timer removes it even before its due time", () => {
+    const reminder = { reminder_at: "2026-12-01T13:00:00Z", reminder_done_at: now.toISOString(), undone_at: null };
+    expect(reminderReady(reminder, new Date("2026-12-01T14:00:00Z"))).toBe(false);
+  });
 });

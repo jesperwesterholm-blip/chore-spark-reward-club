@@ -82,7 +82,7 @@ export function AssistantTab() {
     mutationFn: async (items: EventResult["items"]) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sign in first");
-      const userId = u.user.id;
+      const userId = d.profile?.user_id ?? u.user.id;
       const { error } = await supabase.from("chores").insert(
         items.map((i) => ({ name: i.name, minutes: i.minutes, points: i.points, one_off: true, due_date: date, user_id: userId })),
       );

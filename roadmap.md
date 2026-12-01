@@ -12,3 +12,13 @@
 - [x] Add configurable chore timers and persistent follow-up reminders.
 - [x] Verify status, timer, reminder completion, undo, and mobile layout.
 - [x] Translate custom rooms when switching language and identify room types for AI chore suggestions.
+- [x] Shared household membership, invitation acceptance, named family profiles and admin permissions.
+- [x] Assign chores to children, private photo/comment submissions, adult approval and personal reward points.
+- [x] Verify member/admin/child restrictions and complete submission-to-reward flow.
+- [x] Add named chore comments and an adult "I'll do it" reservation, preventing overlapping work.
+- [x] Restrict program-time controls to suitable appliance chores, not ordinary chores such as dusting furniture.
+- [x] Add editable age to personal profiles, keeping account permissions controlled by administrators.
+- [x] Give children a direct Done-to-awaiting-approval button and camera/photo-album options beside submission comments.
+- [x] Add chore sorting/filtering by room, task category and estimated time.
+- [x] Fix canceled timers staying visible; verify active reminder cancellation and timer-setting removal.
+- [x] Hide completed-list items after 24 hours while preserving last-done timestamps, history, points and recurrence.

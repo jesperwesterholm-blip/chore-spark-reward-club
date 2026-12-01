@@ -36,6 +36,55 @@
       "when": 1796086338548,
       "tag": "0004_household_adult_child_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796086905059,
+      "tag": "0005_shared_households_child_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796086947798,
+      "tag": "0006_chore_comments_and_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796087108535,
+      "tag": "0007_family_presence_and_assignment_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796087259476,
+      "tag": "0008_family_profile_age",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796087447699,
+      "tag": "0009_preserve_new_household_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796087503404,
+      "tag": "0010_tighten_family_write_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796087712866,
+      "tag": "0011_cancel_active_chore_timers",
+      "breakpoints": true
     }
   ]
 }

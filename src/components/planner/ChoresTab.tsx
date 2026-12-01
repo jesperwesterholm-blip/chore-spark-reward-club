@@ -9,15 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { availabilityQuery, choresQuery, profileQuery, rewardsQuery, type Chore } from "./data";
+import { availabilityQuery, choresQuery, profileQuery, rewardsQuery, assignmentsQuery, completionNamesQuery, useFamily, type Chore } from "./data";
 import { validPrice, type PriceResult } from "@/lib/pricing";
-import { frequencyLabel, isCompleted, isOverdue } from "@/lib/schedule";
+import { frequencyLabel, isCompleted, isOverdue, showRecentlyCompleted } from "@/lib/schedule";
 import { currentStatus, usePlannerClock } from "@/lib/presence";
-import { validCycle } from "@/lib/reminders";
+import { supportsProgramCycle, validCycle } from "@/lib/reminders";
+import { TaskCollaboration } from "./TaskCollaboration";
 import { ChoreTimer } from "./ChoreTimer";
 import { householdContext } from "./context";
 import { useAsk } from "./useAsk";
 import { HomePreview } from "./AssistantTab";
+import { CHORE_CATEGORIES, choreCategory, choreRoom, sortChores, type ChoreSort } from "@/lib/chore-sorting";
+import { roomDetailsFor, roomDisplayName } from "@/lib/rooms";
 
 type Starter = { chores: { name: string; minutes: number; frequency_days: number; points: number; reason: string }[] };
 
@@ -30,6 +33,9 @@ function ago(iso: string | null) {
 export function ChoresTab() {
   const { t, language } = useLanguage();
   const qc = useQueryClient();
+  const family = useFamily();
+  const assignments = useQuery(assignmentsQuery);
+  const completionNames = useQuery(completionNamesQuery);
   const chores = useQuery(choresQuery);
   const profile = useQuery(profileQuery);
   const avail = useQuery(availabilityQuery);
@@ -37,10 +43,15 @@ export function ChoresTab() {
   const pricing = useAsk<PriceResult>("price");
   const [autoPoints, setAutoPoints] = useState(true);
   const now = usePlannerClock();
-  const [view, setView] = useState<"todo" | "completed">("todo");
+  const [view, setView] = useState<"todo" | "completed" | "pending">("todo");
   const away = currentStatus(profile.data, avail.data ?? [], now) !== "home";
+  const [sort, setSort] = useState<ChoreSort>("priority");
+  const [roomFilter, setRoomFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [maxMinutes, setMaxMinutes] = useState("");
+  const [search, setSearch] = useState("");
 
-  const refresh = () => Promise.all(["chores", "balance", "history", "reminders"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+  const refresh = () => Promise.all(["chores", "balance", "history", "reminders", "completion-names", "assignments"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
 
   const complete = useMutation({
     mutationFn: async (c: Chore) => {
@@ -82,7 +93,7 @@ export function ChoresTab() {
     mutationFn: async ({ rows, automatic = false }: { rows: { name: string; points: number; minutes: number; frequency_days: number | null; cycle_minutes?: number; follow_up?: string }[]; automatic?: boolean }) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sign in to add a chore");
-      const userId = u.user.id;
+      const userId = profile.data?.user_id ?? u.user.id;
       const priced = [];
       for (const row of rows) {
         const result = automatic ? await pricing.mutateAsync({ ...householdContext(profile.data, avail.data ?? [], chores.data ?? []), rewards: rewards.data ?? [], kind: "chore", new_item: row }) : null;
@@ -102,16 +113,24 @@ export function ChoresTab() {
   const starter = useAsk<Starter>("starter");
   const [picked, setPicked] = useState<Set<number>>(new Set());
 
-  const list = chores.data ?? [];
-  const todo = list.filter((c) => !isCompleted(c, now));
-  const completed = list.filter((c) => isCompleted(c, now)).sort((a, b) => (b.last_completed_at ?? "").localeCompare(a.last_completed_at ?? ""));
-  const sorted = view === "completed" ? completed : [...todo].sort((a, b) => Number(isOverdue(b, now)) - Number(isOverdue(a, now)));
+  const list = (chores.data ?? []).filter((c) => family.canManage || assignments.data?.some((a) => a.chore_id === c.id && a.assigned_to === family.data?.userId));
+  const pending = list.filter((c) => assignments.data?.some((a) => a.chore_id === c.id && a.status === "submitted"));
+  const todo = list.filter((c) => !isCompleted(c, now) && !pending.includes(c));
+  const completed = list.filter((c) => showRecentlyCompleted(c, now)).sort((a, b) => (b.last_completed_at ?? "").localeCompare(a.last_completed_at ?? ""));
+  const rooms = Array.isArray(profile.data?.rooms) ? profile.data.rooms.filter((r): r is string => typeof r === "string") : [];
+  const roomDetails = roomDetailsFor(rooms, profile.data?.room_details);
+  const roomOf = (c: Chore) => choreRoom(c.name, rooms, roomDetails);
+  const roomLabel = (room: string) => roomDetails[room] ? roomDisplayName(room, roomDetails, language) : t(room);
+  const roomOptions = [...new Set(list.map(roomOf))].sort((a, b) => roomLabel(a).localeCompare(roomLabel(b), language));
+  const source = view === "completed" ? completed : view === "pending" ? pending : todo;
+  const filtered = source.filter((c) => (!roomFilter || roomOf(c) === roomFilter) && (!categoryFilter || choreCategory(c.name) === categoryFilter) && (!maxMinutes || c.minutes <= Number(maxMinutes)) && c.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const sorted = sort === "priority" && view === "completed" ? filtered : sortChores(filtered, sort, (c) => roomLabel(roomOf(c)), now);
 
   return (
     <div className="space-y-5">
-      {away && <HomePreview />}
+      {away && family.canManage && <HomePreview />}
 
-      <div className="flex flex-wrap gap-2">
+      {family.canManage && <div className="flex flex-wrap gap-2">
         <Button onClick={() => setShowForm(!showForm)} className="h-11">
           <Plus />{t("Add chore")}</Button>
         <Button
@@ -125,15 +144,15 @@ export function ChoresTab() {
         >
           <Sparkles /> {starter.isPending ? t("Thinking…") : t("Suggest chores for my home")}
         </Button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {family.canManage && showForm && (
         <form
           className="grid gap-3 rounded-xl border p-4 sm:grid-cols-5"
           onSubmit={(e) => {
             e.preventDefault();
             try {
-              const timer = form.timed ? validCycle(Number(form.cycle), form.followUp) : {};
+              const timer = form.timed && supportsProgramCycle(form.name) ? validCycle(Number(form.cycle), form.followUp) : {};
               add.mutate({ automatic: autoPoints, rows: [{ name: form.name.trim(), points: Number(form.points), minutes: Number(form.minutes), frequency_days: Number(form.freq) || null, ...timer }] });
             } catch (error) { toast.error(t(error instanceof Error ? error.message : "Choose a duration and follow-up action")); }
           }}
@@ -155,13 +174,13 @@ export function ChoresTab() {
             <Input id="cfreq" type="number" min={0} value={form.freq} onChange={(e) => setForm({ ...form, freq: e.target.value })} />
           </div>
           <label className="flex items-center gap-2 sm:col-span-5"><Checkbox checked={autoPoints} onCheckedChange={(value) => setAutoPoints(value === true)} />{t("AI chooses points")}</label>
-          <label className="flex items-center gap-2 sm:col-span-5"><Checkbox checked={form.timed} onCheckedChange={(value) => setForm({ ...form, timed: value === true })} />{t("Follow-up reminder")}</label>
-          {form.timed && <div className="grid gap-3 sm:col-span-5 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="new-cycle">{t("Cycle duration (minutes)")}</Label><Input id="new-cycle" type="number" min={1} max={10080} required value={form.cycle} onChange={(event) => setForm({ ...form, cycle: event.target.value })} /></div><div className="space-y-1"><Label htmlFor="new-follow">{t("Remind me to")}</Label><Input id="new-follow" required placeholder={t("e.g. Hang the laundry")} value={form.followUp} onChange={(event) => setForm({ ...form, followUp: event.target.value })} /></div></div>}
+          {supportsProgramCycle(form.name) && <label className="flex items-center gap-2 sm:col-span-5"><Checkbox checked={form.timed} onCheckedChange={(value) => setForm({ ...form, timed: value === true })} />{t("Follow-up reminder")}</label>}
+          {form.timed && supportsProgramCycle(form.name) && <div className="grid gap-3 sm:col-span-5 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="new-cycle">{t("Cycle duration (minutes)")}</Label><Input id="new-cycle" type="number" min={1} max={10080} required value={form.cycle} onChange={(event) => setForm({ ...form, cycle: event.target.value })} /></div><div className="space-y-1"><Label htmlFor="new-follow">{t("Remind me to")}</Label><Input id="new-follow" required placeholder={t("e.g. Hang the laundry")} value={form.followUp} onChange={(event) => setForm({ ...form, followUp: event.target.value })} /></div></div>}
           <Button type="submit" disabled={add.isPending} className="sm:col-span-5">{add.isPending ? t("Pricing…") : t("Save chore")}</Button>
         </form>
       )}
 
-      {starter.data && (
+      {family.canManage && starter.data && (
         <div className="space-y-3 rounded-xl border border-primary/40 bg-accent/50 p-4">
           <p className="font-medium">{t("Suggested for your home — pick the ones to keep:")}</p>
           {starter.data.chores.map((c, i) => (
@@ -202,14 +221,28 @@ export function ChoresTab() {
         </div>
       )}
 
-      <div className="flex gap-2 border-b pb-3" aria-label="Chore lists">
+      <div className="flex flex-wrap gap-2 border-b pb-3" aria-label="Chore lists">
         <Button variant={view === "todo" ? "default" : "outline"} aria-pressed={view === "todo"} onClick={() => setView("todo")}>{t("To do ({count})", { count: todo.length })}</Button>
+        <Button variant={view === "pending" ? "default" : "outline"} aria-pressed={view === "pending"} onClick={() => setView("pending")}>{t("Awaiting approval ({count})", { count: pending.length })}</Button>
         <Button variant={view === "completed" ? "default" : "outline"} aria-pressed={view === "completed"} onClick={() => setView("completed")}><Check /> {t("Completed ({count})", { count: completed.length })}</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1 sm:col-span-2"><Label htmlFor="chore-search">{t("Search chores")}</Label><Input id="chore-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <div className="space-y-1"><Label htmlFor="chore-sort">{t("Sort by")}</Label><select id="chore-sort" className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm" value={sort} onChange={(e) => setSort(e.target.value as ChoreSort)}>{([ ["priority", "Priority"], ["room", "Room"], ["category", "Task type"], ["time-asc", "Shortest time first"], ["time-desc", "Longest time first"], ["name", "Name"], ["points", "Most points first"] ]).map(([value, label]) => <option key={value} value={value}>{t(label ?? "")}</option>)}</select></div>
+        <div className="space-y-1"><Label htmlFor="room-filter">{t("Room")}</Label><select id="room-filter" className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}><option value="">{t("All rooms")}</option>{roomOptions.map((room) => <option key={room} value={room}>{roomLabel(room)}</option>)}</select></div>
+        <div className="space-y-1"><Label htmlFor="category-filter">{t("Task type")}</Label><select id="category-filter" className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}><option value="">{t("All task types")}</option>{CHORE_CATEGORIES.map((category) => <option key={category} value={category}>{t(category)}</option>)}</select></div>
+        <div className="space-y-1"><Label htmlFor="time-filter">{t("Time available")}</Label><select id="time-filter" className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm" value={maxMinutes} onChange={(e) => setMaxMinutes(e.target.value)}><option value="">{t("Any duration")}</option>{[5, 10, 20, 30, 45, 60].map((min) => <option key={min} value={min}>{t("Up to {minutes} min", { minutes: min })}</option>)}</select></div>
+        {(search || roomFilter || categoryFilter || maxMinutes) && <Button variant="ghost" className="justify-self-start" onClick={() => { setSearch(""); setRoomFilter(""); setCategoryFilter(""); setMaxMinutes(""); }}>{t("Clear filters")}</Button>}
       </div>
       <ul className="space-y-2">
         {chores.isLoading && <li className="text-muted-foreground">{t("Loading chores…")}</li>}
-        {!chores.isLoading && sorted.length === 0 && <li className="text-muted-foreground">{view === "completed" ? t("No completed chores yet.") : list.length ? t("All caught up!") : t("No chores yet — add one above.")}</li>}
-        {sorted.map((c) => (
+        {!chores.isLoading && sorted.length === 0 && <li className="text-muted-foreground">{source.length ? t("No chores match your filters.") : view === "pending" ? t("No tasks awaiting approval.") : view === "completed" ? t("No completed chores yet.") : list.length ? t("All caught up!") : family.canManage ? t("No chores yet — add one above.") : t("No assigned tasks yet.")}</li>}
+        {sorted.map((c) => {
+          const completion = completionNames.data?.find((entry) => entry.chore_id === c.id && entry.completed_at === c.last_completed_at);
+          const assigned = assignments.data?.some((a) => a.chore_id === c.id && a.status !== "approved");
+          const reservedByOther = Boolean(c.claimed_by && c.claimed_by !== family.data?.userId);
+          const timed = supportsProgramCycle(c.name) && Boolean(c.cycle_minutes);
+          return (
           <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-3 sm:p-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -220,21 +253,25 @@ export function ChoresTab() {
               <div className="text-sm text-muted-foreground">
                 ⭐ {c.points} {t("pts")} · {c.minutes} {t("min")} · {c.one_off ? t("Once") : (c.frequency_days && ![1, 7, 14, 30].includes(c.frequency_days) ? t("Every {days} days", { days: c.frequency_days }) : t(frequencyLabel(c.frequency_days)))} · {c.last_completed_at && ago(c.last_completed_at).startsWith("Done ") && !["Done today", "Done yesterday"].includes(ago(c.last_completed_at)) ? t("Done {days} days ago", { days: Math.floor((now.getTime() - new Date(c.last_completed_at).getTime()) / 86_400_000) }) : t(ago(c.last_completed_at))}
               </div>
-              {c.cycle_minutes && <p className="mt-1 break-words text-sm text-muted-foreground">{t("Follow-up after {minutes} min: {name}", { minutes: c.cycle_minutes, name: c.follow_up ?? "" })}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">{roomLabel(roomOf(c))} · {t(choreCategory(c.name))}</p>
+              {c.last_completed_at && completion && <p className="mt-1 break-words text-sm font-medium text-primary">{t("Done by {name}", { name: completion.completed_by_name || family.nameOf(completion.user_id) })}</p>}
+              {c.last_completed_at && <p className="mt-1 text-xs text-muted-foreground">{t("Last done: {date}", { date: new Date(c.last_completed_at).toLocaleString(language, { dateStyle: "short", timeStyle: "short" }) })}</p>}
+              {timed && <p className="mt-1 break-words text-sm text-muted-foreground">{t("Follow-up after {minutes} min: {name}", { minutes: c.cycle_minutes ?? 0, name: c.follow_up ?? "" })}</p>}
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-1 max-sm:max-w-28">
+            {family.canManage && <div className="flex shrink-0 flex-wrap justify-end gap-1 max-sm:max-w-28">
               <ChoreTimer chore={c} />
               {view === "completed" ? (
-                <Button variant="outline" className="h-10" aria-label={t("Undo {name}", { name: c.name })} onClick={() => undo.mutate(c)} disabled={undo.isPending || complete.isPending}><Undo2 />{t("Undo")}</Button>
+                completion?.user_id === family.data?.userId && <Button variant="outline" className="h-10" aria-label={t("Undo {name}", { name: c.name })} onClick={() => undo.mutate(c)} disabled={undo.isPending || complete.isPending}><Undo2 />{t("Undo")}</Button>
               ) : (
-                <Button className="h-10" onClick={() => complete.mutate(c)} disabled={complete.isPending || undo.isPending}><Check />{t(c.cycle_minutes ? "Start" : "Done")}</Button>
+                <Button className="h-10" onClick={() => complete.mutate(c)} disabled={complete.isPending || undo.isPending || assigned || reservedByOther}><Check />{t(timed ? "Start" : "Done")}</Button>
               )}
               <Button variant="ghost" size="icon" aria-label={t("Remove {name}", { name: c.name })} onClick={() => remove.mutate(c.id)}>
                 <Trash2 />
               </Button>
-            </div>
+            </div>}
+            <TaskCollaboration chore={c} completed={view === "completed"} />
           </li>
-        ))}
+        ); })}
       </ul>
     </div>
   );

@@ -41,6 +41,11 @@ export function isCompleted(chore: ChoreLike, now: Date): boolean {
   if (!chore.last_completed_at) return false;
   return chore.one_off || now.getTime() < new Date(chore.last_completed_at).getTime() + Math.max(chore.frequency_days ?? 1, 1) * DAY;
 }
+export function showRecentlyCompleted(chore: ChoreLike, now: Date): boolean {
+  if (!chore.last_completed_at) return false;
+  const age = now.getTime() - new Date(chore.last_completed_at).getTime();
+  return age >= 0 && age < DAY && isCompleted(chore, now);
+}
 
 export function daysSince(chore: ChoreLike, now: Date) {
   return Math.floor((now.getTime() - new Date(chore.last_completed_at ?? chore.created_at).getTime()) / DAY);

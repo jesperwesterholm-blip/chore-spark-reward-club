@@ -9,7 +9,8 @@ import { ChoresTab } from "@/components/planner/ChoresTab";
 import { RewardsTab } from "@/components/planner/RewardsTab";
 import { AssistantTab } from "@/components/planner/AssistantTab";
 import { HouseholdTab } from "@/components/planner/HouseholdTab";
-import { balanceQuery, profileQuery } from "@/components/planner/data";
+import { balanceQuery, profileQuery, useFamily } from "@/components/planner/data";
+import { FamilyPanel } from "@/components/planner/FamilyPanel";
 import { useLanguage } from "@/lib/language";
 import { ProfileMenu } from "@/components/planner/ProfileMenu";
 import { Reminders } from "@/components/planner/Reminders";
@@ -23,9 +24,10 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; invite?: string } => {
     const t = s["tab"];
-    return TABS.some((x) => x.id === t) ? { tab: t as Tab } : {};
+    const invite = s["invite"];
+    return { ...(TABS.some((x) => x.id === t) ? { tab: t as Tab } : {}), ...(typeof invite === "string" && /^[a-f0-9-]{72}$/.test(invite) ? { invite } : {}) };
   },
   head: () => ({
     meta: [
@@ -43,9 +45,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { t } = useLanguage();
   const { session, loading } = useAuth();
+  const { invite } = Route.useSearch();
+  useEffect(() => { if (invite) sessionStorage.setItem("household-invite", invite); }, [invite]);
   if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">{t("Loading…")}</div>;
   if (!session) return <AuthScreen />;
-  return <Planner />;
+  return <Planner key={session.user.id} />;
 }
 
 function Planner() {
@@ -56,6 +60,8 @@ function Planner() {
   const navigate = Route.useNavigate();
   const profile = useQuery(profileQuery);
   const balance = useQuery({ ...balanceQuery, enabled: profile.isSuccess });
+  const family = useFamily();
+  const visibleTabs = TABS.filter((item) => item.id !== "assistant" || !family.isSuccess || family.canManage);
   useEffect(() => () => qc.clear(), [qc]);
 
   return (
@@ -71,7 +77,7 @@ function Planner() {
           </div>
         </div>
         <nav className="mx-auto hidden max-w-3xl gap-1 px-4 pb-2 sm:flex">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${tab === t.id ? "bg-accent text-primary" : "text-muted-foreground"}`}>
               <t.icon className="size-4" /> {translateTab(t.label)}
             </Button>
@@ -82,13 +88,13 @@ function Planner() {
       <main className="mx-auto max-w-3xl px-4 py-5">
         {profile.isSuccess && <Reminders />}
         <h2 className="mb-4 text-2xl font-bold">{t(TABS.find((item) => item.id === tab)?.label ?? "Chores")}</h2>
-        {!profile.isSuccess ? (
+        {profile.isError ? <div className="space-y-3"><p className="text-destructive">{profile.error.message}</p><Button variant="outline" onClick={() => profile.refetch()}>{t("Retry")}</Button></div> : !profile.isSuccess ? (
           <p className="text-muted-foreground">{t("Setting up your household…")}</p>
-        ) : tab === "chores" ? <ChoresTab /> : tab === "rewards" ? <RewardsTab /> : tab === "assistant" ? <AssistantTab /> : <HouseholdTab />}
+        ) : <PlannerContent tab={tab} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t bg-background sm:hidden">
-        {TABS.map((t) => (
+      <nav className={`fixed inset-x-0 bottom-0 grid ${visibleTabs.length === 3 ? "grid-cols-3" : "grid-cols-4"} border-t bg-background sm:hidden`}>
+        {visibleTabs.map((t) => (
           <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`h-auto min-h-16 min-w-0 flex-col gap-1 whitespace-normal rounded-none px-1 py-2.5 text-center text-xs font-medium ${tab === t.id ? "text-primary" : "text-muted-foreground"}`}>
             <t.icon className="size-5 shrink-0" /> {translateTab(t.label)}
           </Button>
@@ -96,4 +102,16 @@ function Planner() {
       </nav>
     </div>
   );
+}
+
+function PlannerContent({ tab }: { tab: Tab }) {
+  const { t } = useLanguage();
+  const family = useFamily();
+  const profile = useQuery(profileQuery);
+  if (family.isError) return <p className="text-destructive">{family.error.message}</p>;
+  if (!family.isSuccess) return <p className="text-muted-foreground">{t("Loading…")}</p>;
+  if (tab === "household") return <div className="space-y-6"><FamilyPanel />{family.isAdmin ? <HouseholdTab /> : <section className="space-y-2"><h3 className="text-lg font-semibold">{t("Your home")}</h3><p>{t(profile.data?.home_type === "house" ? "House" : "Apartment")} · {profile.data?.people_count} {t("People living here")}</p></section>}</div>;
+  if (tab === "chores") return <ChoresTab />;
+  if (tab === "rewards") return <RewardsTab />;
+  return family.canManage ? <AssistantTab /> : <ChoresTab />;
 }

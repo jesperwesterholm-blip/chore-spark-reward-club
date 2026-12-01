@@ -44,11 +44,124 @@ export type Database = {
         }
         Relationships: []
       }
+      chore_assignments: {
+        Row: {
+          assigned_by: string
+          assigned_to: string
+          chore_id: string
+          comment: string
+          created_at: string
+          household_id: string
+          id: string
+          photo_path: string | null
+          points: number
+          review_comment: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+        }
+        Insert: {
+          assigned_by: string
+          assigned_to: string
+          chore_id: string
+          comment?: string
+          created_at?: string
+          household_id: string
+          id?: string
+          photo_path?: string | null
+          points: number
+          review_comment?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+        }
+        Update: {
+          assigned_by?: string
+          assigned_to?: string
+          chore_id?: string
+          comment?: string
+          created_at?: string
+          household_id?: string
+          id?: string
+          photo_path?: string | null
+          points?: number
+          review_comment?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_assignments_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_assignments_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chore_comments: {
+        Row: {
+          author_name: string
+          body: string
+          chore_id: string
+          created_at: string
+          household_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          author_name: string
+          body: string
+          chore_id: string
+          created_at?: string
+          household_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          chore_id?: string
+          created_at?: string
+          household_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_comments_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_comments_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chore_completions: {
         Row: {
           chore_id: string | null
           chore_name: string
           completed_at: string
+          completed_by_name: string | null
+          household_id: string | null
           id: string
           points: number
           reminder_at: string | null
@@ -61,6 +174,8 @@ export type Database = {
           chore_id?: string | null
           chore_name: string
           completed_at?: string
+          completed_by_name?: string | null
+          household_id?: string | null
           id?: string
           points: number
           reminder_at?: string | null
@@ -73,6 +188,8 @@ export type Database = {
           chore_id?: string | null
           chore_name?: string
           completed_at?: string
+          completed_by_name?: string | null
+          household_id?: string | null
           id?: string
           points?: number
           reminder_at?: string | null
@@ -89,11 +206,20 @@ export type Database = {
             referencedRelation: "chores"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "chore_completions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
         ]
       }
       chores: {
         Row: {
           archived: boolean
+          claimed_at: string | null
+          claimed_by: string | null
           created_at: string
           cycle_minutes: number | null
           due_date: string | null
@@ -109,6 +235,8 @@ export type Database = {
         }
         Insert: {
           archived?: boolean
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           cycle_minutes?: number | null
           due_date?: string | null
@@ -124,6 +252,8 @@ export type Database = {
         }
         Update: {
           archived?: boolean
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           cycle_minutes?: number | null
           due_date?: string | null
@@ -138,6 +268,109 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      family_profiles: {
+        Row: {
+          age: number | null
+          created_at: string
+          current_status: string | null
+          display_name: string
+          family_relation: string
+          presence_override: boolean
+          return_home_at: string | null
+          user_id: string
+        }
+        Insert: {
+          age?: number | null
+          created_at?: string
+          current_status?: string | null
+          display_name?: string
+          family_relation?: string
+          presence_override?: boolean
+          return_home_at?: string | null
+          user_id: string
+        }
+        Update: {
+          age?: number | null
+          created_at?: string
+          current_status?: string | null
+          display_name?: string
+          family_relation?: string
+          presence_override?: boolean
+          return_home_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      household_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          household_id: string
+          id: string
+          role: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          household_id: string
+          id?: string
+          role: string
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          household_id?: string
+          id?: string
+          role?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invites_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_members: {
+        Row: {
+          household_id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          household_id: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          household_id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_members_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       household_profiles: {
         Row: {
@@ -190,32 +423,66 @@ export type Database = {
         }
         Relationships: []
       }
+      households: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       redemptions: {
         Row: {
           cost: number
+          household_id: string | null
           id: string
           redeemed_at: string
+          redeemed_by_name: string | null
           reward_id: string | null
           reward_name: string
           user_id: string
         }
         Insert: {
           cost: number
+          household_id?: string | null
           id?: string
           redeemed_at?: string
+          redeemed_by_name?: string | null
           reward_id?: string | null
           reward_name: string
           user_id: string
         }
         Update: {
           cost?: number
+          household_id?: string | null
           id?: string
           redeemed_at?: string
+          redeemed_by_name?: string | null
           reward_id?: string | null
           reward_name?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "redemptions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "redemptions_reward_id_fkey"
             columns: ["reward_id"]
@@ -257,14 +524,63 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assign_chore: {
+        Args: { _chore_id: string; _user_id: string }
+        Returns: string
+      }
+      cancel_chore_assignment: {
+        Args: { _assignment_id: string }
+        Returns: undefined
+      }
+      cancel_chore_reminder: {
+        Args: { _completion_id: string }
+        Returns: undefined
+      }
+      claim_chore: {
+        Args: { _chore_id: string; _claim: boolean }
+        Returns: undefined
+      }
+      comment_on_chore: {
+        Args: { _body: string; _chore_id: string }
+        Returns: undefined
+      }
       complete_chore: { Args: { _chore_id: string }; Returns: number }
+      create_household_invite: {
+        Args: { _email: string; _role: string }
+        Returns: string
+      }
       finish_chore_reminder: {
         Args: { _completion_id: string }
         Returns: undefined
       }
+      join_household: {
+        Args: { _name: string; _relation: string; _token: string }
+        Returns: undefined
+      }
+      my_family_user_ids: { Args: never; Returns: string[] }
+      my_household_id: { Args: never; Returns: string }
+      my_household_owner: { Args: never; Returns: string }
+      my_household_role: { Args: never; Returns: string }
       point_balance: { Args: never; Returns: number }
       redeem_reward: { Args: { _reward_id: string }; Returns: number }
+      remove_chore_timer: { Args: { _chore_id: string }; Returns: undefined }
+      review_chore: {
+        Args: { _approve: boolean; _assignment_id: string; _comment?: string }
+        Returns: number
+      }
+      revoke_household_invite: {
+        Args: { _invite_id: string }
+        Returns: undefined
+      }
       seed_household: { Args: never; Returns: undefined }
+      set_member_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: undefined
+      }
+      submit_chore: {
+        Args: { _assignment_id: string; _comment: string; _photo_path?: string }
+        Returns: undefined
+      }
       undo_chore: {
         Args: { _chore_id: string; _completed_at: string }
         Returns: number

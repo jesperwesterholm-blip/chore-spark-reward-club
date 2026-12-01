@@ -1,0 +1,2 @@
+REVOKE INSERT,UPDATE,DELETE ON public.household_members,public.households,public.household_invites,public.chore_assignments,public.chore_comments,public.chore_completions,public.redemptions FROM authenticated,anon;
+REVOKE EXECUTE ON FUNCTION public.check_assignment_reservation(),public.check_chore_reservation(),public.attach_chore_reminder() FROM authenticated,anon,PUBLIC;

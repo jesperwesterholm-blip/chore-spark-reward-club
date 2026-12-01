@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { isCompleted } from "@/lib/schedule";
+import { isCompleted, showRecentlyCompleted } from "@/lib/schedule";
 import { addRoom } from "@/lib/rooms";
 
 const chore = { created_at: "2026-11-01T12:00:00Z", last_completed_at: "2026-12-01T12:00:00Z", frequency_days: 7, one_off: false, due_date: null };
 
 describe("completed chores", () => {
+  it("hides completed items at exactly 24 hours without making weekly chores due early", () => {
+    expect(showRecentlyCompleted(chore, new Date("2026-12-02T11:59:59Z"))).toBe(true);
+    expect(showRecentlyCompleted(chore, new Date("2026-12-02T12:00:00Z"))).toBe(false);
+    expect(isCompleted(chore, new Date("2026-12-02T12:00:00Z"))).toBe(true);
+    expect(chore.last_completed_at).toBe("2026-12-01T12:00:00Z");
+  });
   it("keeps a finished chore out of to-do immediately after Done", () => {
     expect(isCompleted(chore, new Date("2026-12-01T12:00:01Z"))).toBe(true);
   });

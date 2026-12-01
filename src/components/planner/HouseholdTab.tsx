@@ -64,7 +64,7 @@ export function HouseholdTab() {
       if (!u.user) throw new Error("Sign in to save your household");
       if (!validHouseholdCounts(p.adult_count, p.child_count)) throw new Error(t("Choose whole numbers with at least one person"));
       const { error } = await supabase.from("household_profiles").upsert({
-        user_id: u.user.id,
+        user_id: profile.data?.user_id ?? u.user.id,
         home_type: p.home_type,
         rooms: p.rooms,
         room_details: details,
@@ -88,7 +88,7 @@ export function HouseholdTab() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sign in to save your schedule");
       if (slot.end <= slot.start) throw new Error("End time must be after start time");
-      const userId = u.user.id;
+      const userId = profile.data?.user_id ?? u.user.id;
       const { error } = await supabase.from("availability").insert(days.map((weekday) => ({ weekday, start_time: slot.start, end_time: slot.end, status: slot.status, user_id: userId })));
       if (error) throw error;
     },
