@@ -1,4 +1,5 @@
 # Tasks
+- [x] Make Klädkammare translation reliable with capitalization and missing saved room metadata; verify language switching and reload.
 - [x] Add custom household rooms.
 - [x] Prevent repeated chore rewards and support atomic undo.
 - [x] Separate to-do and completed chores, with recurring chores returning when due.

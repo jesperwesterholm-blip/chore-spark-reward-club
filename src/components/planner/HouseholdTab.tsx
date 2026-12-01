@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { availabilityQuery, profileQuery } from "./data";
-import { addRoom, readRoomDetails, roomDisplayName, roomResultSchema, STANDARD_ROOMS } from "@/lib/rooms";
+import { addRoom, roomDetailsFor, roomDisplayName, roomResultSchema, STANDARD_ROOMS } from "@/lib/rooms";
 import { useAsk } from "./useAsk";
 
 const ROOMS = STANDARD_ROOMS;
@@ -28,7 +28,7 @@ export function HouseholdTab() {
   const [roomName, setRoomName] = useState("");
   const roomOptions = [...new Set([...ROOMS, ...p.rooms])];
   const roomAI = useAsk<unknown>("rooms");
-  const savedDetails = readRoomDetails(profile.data?.room_details);
+  const savedDetails = roomDetailsFor(p.rooms, profile.data?.room_details);
   const missingRooms = p.rooms.filter((name) => !ROOMS.includes(name) && !savedDetails[name]);
   const analysis = useQuery({
     queryKey: ["room-analysis", profile.data?.user_id, missingRooms],
