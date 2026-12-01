@@ -95,6 +95,7 @@ export function TaskCollaboration({ chore, completed }: { chore: Chore; complete
       </>}
     </div>}
     {completed && latestApproved?.comment && <p className="break-words text-sm text-muted-foreground">{latestApproved.comment}</p>}
+    {completed && latestApproved?.review_comment && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground"><span className="font-medium">{t("Adult's comment")}{latestApproved.reviewed_by ? ` · ${family.nameOf(latestApproved.reviewed_by)}` : ""}:</span> {latestApproved.review_comment}</p>}
     {completed && photo.data && <img src={photo.data} alt={t("Completed task photo")} className="max-h-48 max-w-full rounded-lg object-contain" />}
     {showComments && <div className="space-y-3">
       {relatedComments.map((c) => <div key={c.id} className="border-l-2 border-primary/30 pl-3 text-sm"><p className="break-words font-medium">{c.author_name} <span className="text-xs font-normal text-muted-foreground">{new Date(c.created_at).toLocaleString(language)}</span></p><p className="whitespace-pre-wrap break-words">{c.body}</p></div>)}
