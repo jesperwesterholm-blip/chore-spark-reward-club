@@ -1,5 +1,5 @@
 import type { Chore } from "./data";
-import { daysSince, isOverdue } from "@/lib/schedule";
+import { daysSince, isCompleted, isOverdue } from "@/lib/schedule";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -21,6 +21,7 @@ export function householdContext(
       frequency_days: c.frequency_days,
       days_since_done: c.last_completed_at ? daysSince(c, now) : "never",
       overdue: isOverdue(c, now),
+      completed: isCompleted(c, now),
     })),
   };
 }

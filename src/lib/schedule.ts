@@ -36,6 +36,12 @@ export function nextHomeTime(blocks: Block[], from: Date): Date | null {
 
 const DAY = 86_400_000;
 
+/** Completed recurring chores become available again when their interval is due. */
+export function isCompleted(chore: ChoreLike, now: Date): boolean {
+  if (!chore.last_completed_at) return false;
+  return chore.one_off || now.getTime() < new Date(chore.last_completed_at).getTime() + Math.max(chore.frequency_days ?? 1, 1) * DAY;
+}
+
 export function daysSince(chore: ChoreLike, now: Date) {
   return Math.floor((now.getTime() - new Date(chore.last_completed_at ?? chore.created_at).getTime()) / DAY);
 }

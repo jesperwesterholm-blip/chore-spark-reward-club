@@ -37,7 +37,7 @@ export const historyQuery = queryOptions({
   queryKey: ["history"],
   queryFn: async () => {
     const [c, r] = await Promise.all([
-      supabase.from("chore_completions").select("*").order("completed_at", { ascending: false }).limit(10),
+      supabase.from("chore_completions").select("*").is("undone_at", null).order("completed_at", { ascending: false }).limit(10),
       supabase.from("redemptions").select("*").order("redeemed_at", { ascending: false }).limit(10),
     ]);
     return { completions: unwrap(c), redemptions: unwrap(r) };

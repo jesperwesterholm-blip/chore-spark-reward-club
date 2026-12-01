@@ -31,7 +31,10 @@ use the editor.
 
 ## Project rules
 - Auth gate is client-side in src/routes/index.tsx; data reads use the browser Supabase client under RLS (owner-scoped by user_id). Why: single-page tabbed app, SSR has no session.
-- Points and redemptions change only through DB functions complete_chore / redeem_reward. Why: atomic balance checks.
+- Points and redemptions change only through DB functions complete_chore / undo_chore / redeem_reward, serialized per user; undone ledger rows are excluded from balances and history. Why: atomic duplicate prevention and balance checks.
+- Use isCompleted for chore list partitioning; DB completion eligibility mirrors the repeat interval, with one-off chores permanently completed and as-needed chores available after one day. Why: UI and reward eligibility must agree.
 - AI calls go through askAssistant (src/lib/assistant.functions.ts, requireSupabaseAuth) with strict JSON schemas per mode; client sends household context. Why: credits stay behind sign-in.
 - src/start.ts uses our own attachSupabaseAuth (src/lib/auth-attacher.ts). Why: the generated attacher was absent.
 - Schedule rule: time not covered by an availability block counts as "home". Why: simplest default for users.
+- LanguageProvider owns device-local language selection and explicit UI dictionaries; useAsk passes the selected response language without changing stored names. Why: translations must not mutate household data or cause SSR mismatches.
+- Custom chore/reward creation calls the authenticated price mode before inserting, validates a positive integer and prices only the new entry against existing chores and rewards. Why: automatic pricing must preserve earned points and existing household choices.

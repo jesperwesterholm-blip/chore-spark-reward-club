@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { availabilityQuery, profileQuery } from "./data";
+import { addRoom } from "@/lib/rooms";
 
 const ROOMS = ["Kitchen", "Living room", "Bathroom", "Bedroom", "Kids' room", "Office", "Laundry", "Hallway", "Balcony", "Garden", "Garage"];
 const PETS = ["Dog", "Cat", "Fish", "Bird", "Rabbit", "Other"];
@@ -17,10 +19,13 @@ const STATUS = { home: "At home", work: "At work/school", away: "Away" } as cons
 const asStrings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 export function HouseholdTab() {
+  const { t, language } = useLanguage();
   const qc = useQueryClient();
   const profile = useQuery(profileQuery);
   const avail = useQuery(availabilityQuery);
   const [p, setP] = useState({ home_type: "apartment", rooms: [] as string[], people_count: 1, kids: "", pets: [] as string[], notes: "" });
+  const [roomName, setRoomName] = useState("");
+  const roomOptions = [...new Set([...ROOMS, ...p.rooms])];
 
   useEffect(() => {
     const d = profile.data;
@@ -30,8 +35,9 @@ export function HouseholdTab() {
   const save = useMutation({
     mutationFn: async () => {
       const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Sign in to save your household");
       const { error } = await supabase.from("household_profiles").upsert({
-        user_id: u.user!.id,
+        user_id: u.user.id,
         home_type: p.home_type,
         rooms: p.rooms,
         people_count: p.people_count,
@@ -42,7 +48,7 @@ export function HouseholdTab() {
       });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); toast.success("Household saved"); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); toast.success(t("Household saved")); },
     onError: (e) => toast.error(e.message),
   });
 
@@ -50,8 +56,10 @@ export function HouseholdTab() {
   const addSlot = useMutation({
     mutationFn: async (days: number[]) => {
       const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Sign in to save your schedule");
       if (slot.end <= slot.start) throw new Error("End time must be after start time");
-      const { error } = await supabase.from("availability").insert(days.map((weekday) => ({ weekday, start_time: slot.start, end_time: slot.end, status: slot.status, user_id: u.user!.id })));
+      const userId = u.user.id;
+      const { error } = await supabase.from("availability").insert(days.map((weekday) => ({ weekday, start_time: slot.start, end_time: slot.end, status: slot.status, user_id: userId })));
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["availability"] }),
@@ -69,62 +77,73 @@ export function HouseholdTab() {
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Your home</h2>
+        <h2 className="text-lg font-semibold">{t("Your home")}</h2>
         <div className="flex gap-2">
-          {["apartment", "house"].map((t) => (
-            <button key={t} className={chip(p.home_type === t)} onClick={() => setP({ ...p, home_type: t })}>{t === "apartment" ? "Apartment" : "House"}</button>
+          {["apartment", "house"].map((homeType) => (
+            <button key={homeType} className={chip(p.home_type === homeType)} onClick={() => setP({ ...p, home_type: homeType })}>{t(homeType === "apartment" ? "Apartment" : "House")}</button>
           ))}
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium">Rooms</p>
+          <p className="text-sm font-medium">{t("Rooms")}</p>
           <div className="flex flex-wrap gap-2">
-            {ROOMS.map((r) => <button key={r} className={chip(p.rooms.includes(r))} onClick={() => setP({ ...p, rooms: toggle(p.rooms, r) })}>{r}</button>)}
+            {roomOptions.map((r) => <Button key={r} variant="outline" aria-pressed={p.rooms.includes(r)} className={chip(p.rooms.includes(r))} onClick={() => setP({ ...p, rooms: toggle(p.rooms, r) })}>{t(r)}</Button>)}
           </div>
+          <form className="flex max-w-md items-end gap-2" onSubmit={(e) => {
+            e.preventDefault();
+            setP({ ...p, rooms: addRoom(p.rooms, roomName) });
+            setRoomName("");
+          }}>
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor="room-name">{t("New room")}</Label>
+              <Input id="room-name" value={roomName} onChange={(e) => setRoomName(e.target.value)} placeholder={t("e.g. Dining room")} maxLength={80} />
+            </div>
+            <Button type="submit" className="h-10" disabled={!roomName.trim()}><Plus />{t("Add room")}</Button>
+          </form>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="people">People living here</Label>
+            <Label htmlFor="people">{t("People living here")}</Label>
             <Input id="people" type="number" min={1} value={p.people_count} onChange={(e) => setP({ ...p, people_count: Math.max(1, Number(e.target.value)) })} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="kids">Kids' ages (comma separated)</Label>
+            <Label htmlFor="kids">{t("Kids' ages (comma separated)")}</Label>
             <Input id="kids" value={p.kids} onChange={(e) => setP({ ...p, kids: e.target.value })} placeholder="e.g. 6, 10" />
           </div>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium">Pets</p>
+          <p className="text-sm font-medium">{t("Pets")}</p>
           <div className="flex flex-wrap gap-2">
-            {PETS.map((r) => <button key={r} className={chip(p.pets.includes(r))} onClick={() => setP({ ...p, pets: toggle(p.pets, r) })}>{r}</button>)}
+            {PETS.map((r) => <Button key={r} variant="outline" className={chip(p.pets.includes(r))} onClick={() => setP({ ...p, pets: toggle(p.pets, r) })}>{t(r)}</Button>)}
           </div>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="notes">Anything else? (optional)</Label>
-          <Textarea id="notes" value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} placeholder="e.g. We have a dishwasher, no car" />
+          <Label htmlFor="notes">{t("Anything else? (optional)")}</Label>
+          <Textarea id="notes" value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} placeholder={t("e.g. We have a dishwasher, no car")} />
         </div>
-        <Button className="h-11" onClick={() => save.mutate()} disabled={save.isPending}>Save household</Button>
+        <Button className="h-11" onClick={() => save.mutate()} disabled={save.isPending}>{t("Save household")}</Button>
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Weekly schedule</h2>
-        <p className="text-sm text-muted-foreground">Add times you're at work, school or away. Any time not listed counts as at home — that's when the AI suggests chores.</p>
+        <h2 className="text-lg font-semibold">{t("Weekly schedule")}</h2>
+        <p className="text-sm text-muted-foreground">{t("Add times you're at work, school or away. Any time not listed counts as at home — that's when the AI suggests chores.")}</p>
         <div className="flex flex-wrap items-end gap-2 rounded-xl border p-4">
-          <select aria-label="Day" className={sel} value={slot.weekday} onChange={(e) => setSlot({ ...slot, weekday: Number(e.target.value) })}>
-            {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+          <select aria-label={t("Day")} className={sel} value={slot.weekday} onChange={(e) => setSlot({ ...slot, weekday: Number(e.target.value) })}>
+            {DAYS.map((d, i) => <option key={d} value={i}>{t(d)}</option>)}
           </select>
-          <Input aria-label="From" type="time" className="w-32" value={slot.start} onChange={(e) => setSlot({ ...slot, start: e.target.value })} />
-          <Input aria-label="To" type="time" className="w-32" value={slot.end} onChange={(e) => setSlot({ ...slot, end: e.target.value })} />
-          <select aria-label="Status" className={sel} value={slot.status} onChange={(e) => setSlot({ ...slot, status: e.target.value })}>
-            {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <Input aria-label={t("From")} type="time" className="w-32" value={slot.start} onChange={(e) => setSlot({ ...slot, start: e.target.value })} />
+          <Input aria-label={t("To")} type="time" className="w-32" value={slot.end} onChange={(e) => setSlot({ ...slot, end: e.target.value })} />
+          <select aria-label={t("Status")} className={sel} value={slot.status} onChange={(e) => setSlot({ ...slot, status: e.target.value })}>
+            {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
           </select>
-          <Button onClick={() => addSlot.mutate([slot.weekday])}><Plus /> Add</Button>
-          <Button variant="outline" onClick={() => addSlot.mutate([1, 2, 3, 4, 5])}>Add for Mon–Fri</Button>
+          <Button onClick={() => addSlot.mutate([slot.weekday])}><Plus />{t("Add")}</Button>
+          <Button variant="outline" onClick={() => addSlot.mutate([1, 2, 3, 4, 5])}>{t("Add for Mon–Fri")}</Button>
         </div>
         <ul className="space-y-1">
-          {avail.data?.length === 0 && <li className="text-sm text-muted-foreground">No times added — you count as at home all week.</li>}
+          {avail.data?.length === 0 && <li className="text-sm text-muted-foreground">{t("No times added — you count as at home all week.")}</li>}
           {avail.data?.map((a) => (
             <li key={a.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-              <span>{DAYS[a.weekday]} · {a.start_time.slice(0, 5)}–{a.end_time.slice(0, 5)} · {STATUS[a.status as keyof typeof STATUS] ?? a.status}</span>
-              <Button variant="ghost" size="icon" aria-label="Remove time" onClick={() => delSlot.mutate(a.id)}><Trash2 /></Button>
+              <span>{t(DAYS[a.weekday] ?? "")} · {a.start_time.slice(0, 5)}–{a.end_time.slice(0, 5)} · {t(STATUS[a.status as keyof typeof STATUS] ?? a.status)}</span>
+              <Button variant="ghost" size="icon" aria-label={t("Remove time")} onClick={() => delSlot.mutate(a.id)}><Trash2 /></Button>
             </li>
           ))}
         </ul>

@@ -51,6 +51,7 @@ export type Database = {
           completed_at: string
           id: string
           points: number
+          undone_at: string | null
           user_id: string
         }
         Insert: {
@@ -59,6 +60,7 @@ export type Database = {
           completed_at?: string
           id?: string
           points: number
+          undone_at?: string | null
           user_id: string
         }
         Update: {
@@ -67,6 +69,7 @@ export type Database = {
           completed_at?: string
           id?: string
           points?: number
+          undone_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -228,6 +231,10 @@ export type Database = {
       point_balance: { Args: never; Returns: number }
       redeem_reward: { Args: { _reward_id: string }; Returns: number }
       seed_household: { Args: never; Returns: undefined }
+      undo_chore: {
+        Args: { _chore_id: string; _completed_at: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

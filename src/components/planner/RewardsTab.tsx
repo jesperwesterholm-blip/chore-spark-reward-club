@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -6,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { validPrice, type PriceResult } from "@/lib/pricing";
 import { availabilityQuery, balanceQuery, choresQuery, historyQuery, profileQuery, rewardsQuery } from "./data";
 import { householdContext } from "./context";
 import { useAsk } from "./useAsk";
@@ -13,6 +16,7 @@ import { useAsk } from "./useAsk";
 type Balance = { chores: { id: string; points: number }[]; rewards: { id: string; cost: number }[]; note: string };
 
 export function RewardsTab() {
+  const { t, language } = useLanguage();
   const qc = useQueryClient();
   const rewards = useQuery(rewardsQuery);
   const balance = useQuery(balanceQuery);
@@ -30,7 +34,7 @@ export function RewardsTab() {
       return r;
     },
     onSuccess: (r) => {
-      toast.success(`Enjoy: ${r.name}! 🎉`);
+      toast.success(t("Enjoy: {name}!", { name: r.name }));
       inv("balance", "history");
     },
     onError: (e) => toast.error(e.message),
@@ -38,16 +42,21 @@ export function RewardsTab() {
 
   const [name, setName] = useState("");
   const [cost, setCost] = useState("25");
+  const [autoCost, setAutoCost] = useState(true);
+  const pricing = useAsk<PriceResult>("price");
   const add = useMutation({
     mutationFn: async () => {
       const { data: u } = await supabase.auth.getUser();
-      const { error } = await supabase.from("rewards").insert({ name, cost: Number(cost), user_id: u.user!.id });
+      if (!u.user) throw new Error("Sign in first");
+      const savedName = name.trim();
+      const result = autoCost ? await pricing.mutateAsync({ ...householdContext(profile.data, avail.data ?? [], chores.data ?? []), rewards: rewards.data ?? [], kind: "reward", new_item: { name: savedName } }) : null;
+      const { error } = await supabase.from("rewards").insert({ name: savedName, cost: result ? validPrice(result) : Number(cost), user_id: u.user.id });
       if (error) throw error;
     },
     onSuccess: () => {
       setName("");
       inv("rewards");
-      toast.success("Reward added to the household list");
+      toast.success(t("Reward added to the household list"));
     },
     onError: (e) => toast.error(e.message),
   });
@@ -68,7 +77,7 @@ export function RewardsTab() {
     onSuccess: () => {
       inv("chores", "rewards");
       balancer.reset();
-      toast.success("New points and costs saved");
+      toast.success(t("New points and costs saved"));
     },
   });
 
@@ -88,7 +97,7 @@ export function RewardsTab() {
           })
         }
       >
-        <Scale /> {balancer.isPending ? "Balancing…" : "Balance points with AI"}
+        <Scale /> {balancer.isPending ? t("Balancing…") : t("Balance points with AI")}
       </Button>
 
       {balancer.data && (
@@ -96,14 +105,14 @@ export function RewardsTab() {
           <p>{balancer.data.note}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-1 font-medium">Chores</p>
+              <p className="mb-1 font-medium">{t("Chores")}</p>
               {balancer.data.chores.map((c) => {
                 const o = choreName(c.id);
                 return o ? <div key={c.id}>{o.name}: {o.points} → <b>{c.points} pts</b></div> : null;
               })}
             </div>
             <div>
-              <p className="mb-1 font-medium">Rewards</p>
+              <p className="mb-1 font-medium">{t("Rewards")}</p>
               {balancer.data.rewards.map((r) => {
                 const o = rewardName(r.id);
                 return o ? <div key={r.id}>{o.name}: {o.cost} → <b>{r.cost} pts</b></div> : null;
@@ -111,8 +120,8 @@ export function RewardsTab() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => balancer.data && apply.mutate(balancer.data)} disabled={apply.isPending}>Accept</Button>
-            <Button variant="ghost" onClick={() => balancer.reset()}>Keep mine</Button>
+            <Button onClick={() => balancer.data && apply.mutate(balancer.data)} disabled={apply.isPending}>{t("Accept")}</Button>
+            <Button variant="ghost" onClick={() => balancer.reset()}>{t("Keep mine")}</Button>
           </div>
         </div>
       )}
@@ -122,14 +131,13 @@ export function RewardsTab() {
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-4">
             <div className="min-w-0">
               <div className="font-medium">{r.name}</div>
-              <div className="text-sm text-muted-foreground">⭐ {r.cost} points</div>
+              <div className="text-sm text-muted-foreground">⭐ {r.cost} {t("Points")}</div>
             </div>
             <div className="flex shrink-0 gap-1">
               <Button className="h-10" disabled={bal < r.cost || redeem.isPending} onClick={() => redeem.mutate(r)}>
-                <Gift /> Redeem
-              </Button>
+                <Gift />{t("Redeem")}</Button>
               {!r.is_default && (
-                <Button variant="ghost" size="icon" aria-label={`Remove ${r.name}`} onClick={() => remove.mutate(r.id)}>
+                <Button variant="ghost" size="icon" aria-label={t("Remove {name}", { name: r.name })} onClick={() => remove.mutate(r.id)}>
                   <Trash2 />
                 </Button>
               )}
@@ -139,36 +147,37 @@ export function RewardsTab() {
       </ul>
 
       <form
-        className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_120px_auto] sm:items-end"
+        className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_120px_auto] sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
           add.mutate();
         }}
       >
         <div className="space-y-1">
-          <Label htmlFor="rname">New reward</Label>
-          <Input id="rname" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Pick the movie" />
+          <Label htmlFor="rname">{t("New reward")}</Label>
+          <Input id="rname" required value={name} onChange={(e) => setName(e.target.value)} placeholder={t("e.g. Pick the movie")} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="rcost">Cost</Label>
-          <Input id="rcost" type="number" min={1} value={cost} onChange={(e) => setCost(e.target.value)} />
+          <Label htmlFor="rcost">{t("Cost")}</Label>
+          <Input id="rcost" type="number" min={1} value={autoCost ? "" : cost} disabled={autoCost} placeholder={autoCost ? "AI" : ""} onChange={(e) => setCost(e.target.value)} />
         </div>
-        <Button type="submit"><Plus /> Add</Button>
+        <Button type="submit" disabled={add.isPending}><Plus />{add.isPending ? t("Pricing…") : t("Add")}</Button>
+        <label className="flex items-center gap-2 sm:col-span-3"><Checkbox checked={autoCost} onCheckedChange={(value) => setAutoCost(value === true)} />{t("AI chooses cost")}</label>
       </form>
 
       <div className="grid gap-4 text-sm sm:grid-cols-2">
         <div>
-          <h3 className="mb-2 font-medium">Recently done</h3>
-          {history.data?.completions.length === 0 && <p className="text-muted-foreground">Nothing yet.</p>}
+          <h3 className="mb-2 font-medium">{t("Recently done")}</h3>
+          {history.data?.completions.length === 0 && <p className="text-muted-foreground">{t("Nothing yet.")}</p>}
           {history.data?.completions.map((c) => (
-            <div key={c.id} className="text-muted-foreground">+{c.points} · {c.chore_name} · {new Date(c.completed_at).toLocaleString()}</div>
+            <div key={c.id} className="text-muted-foreground">+{c.points} · {c.chore_name} · {new Date(c.completed_at).toLocaleString(language)}</div>
           ))}
         </div>
         <div>
-          <h3 className="mb-2 font-medium">Rewards used</h3>
-          {history.data?.redemptions.length === 0 && <p className="text-muted-foreground">Nothing yet.</p>}
+          <h3 className="mb-2 font-medium">{t("Rewards used")}</h3>
+          {history.data?.redemptions.length === 0 && <p className="text-muted-foreground">{t("Nothing yet.")}</p>}
           {history.data?.redemptions.map((r) => (
-            <div key={r.id} className="text-muted-foreground">−{r.cost} · {r.reward_name} · {new Date(r.redeemed_at).toLocaleString()}</div>
+            <div key={r.id} className="text-muted-foreground">−{r.cost} · {r.reward_name} · {new Date(r.redeemed_at).toLocaleString(language)}</div>
           ))}
         </div>
       </div>
