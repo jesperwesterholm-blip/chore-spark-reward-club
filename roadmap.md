@@ -5,3 +5,7 @@
 - [x] Test room saving, completion, duplicate rejection, and undo.
 - [x] Add English, Swedish, Spanish, French, and German language choices.
 - [x] Let AI price custom chores and rewards using the existing household list.
+- [x] Add a saved profile status menu and return-home time.
+- [x] Add configurable chore timers and persistent follow-up reminders.
+- [x] Verify status, timer, reminder completion, undo, and mobile layout.
+- [x] Translate custom rooms when switching language and identify room types for AI chore suggestions.

@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { availabilityQuery, profileQuery } from "./data";
-import { addRoom } from "@/lib/rooms";
+import { addRoom, readRoomDetails, roomDisplayName, roomResultSchema, STANDARD_ROOMS } from "@/lib/rooms";
+import { useAsk } from "./useAsk";
 
-const ROOMS = ["Kitchen", "Living room", "Bathroom", "Bedroom", "Kids' room", "Office", "Laundry", "Hallway", "Balcony", "Garden", "Garage"];
+const ROOMS = STANDARD_ROOMS;
 const PETS = ["Dog", "Cat", "Fish", "Bird", "Rabbit", "Other"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const STATUS = { home: "At home", work: "At work/school", away: "Away" } as const;
@@ -26,6 +27,30 @@ export function HouseholdTab() {
   const [p, setP] = useState({ home_type: "apartment", rooms: [] as string[], people_count: 1, kids: "", pets: [] as string[], notes: "" });
   const [roomName, setRoomName] = useState("");
   const roomOptions = [...new Set([...ROOMS, ...p.rooms])];
+  const roomAI = useAsk<unknown>("rooms");
+  const savedDetails = readRoomDetails(profile.data?.room_details);
+  const missingRooms = p.rooms.filter((name) => !ROOMS.includes(name) && !savedDetails[name]);
+  const analysis = useQuery({
+    queryKey: ["room-analysis", profile.data?.user_id, missingRooms],
+    enabled: Boolean(profile.data) && missingRooms.length > 0,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const result = roomResultSchema.parse(await roomAI.mutateAsync({ room_names: missingRooms }));
+      const details = { ...savedDetails };
+      for (const name of missingRooms) {
+        const room = result.rooms.find((item) => item.original === name);
+        if (!room) throw new Error("The assistant couldn't answer right now. Please try again.");
+        details[name] = room;
+      }
+      if (profile.data) {
+        const { error } = await supabase.from("household_profiles").update({ room_details: details }).eq("user_id", profile.data.user_id);
+        if (error) throw error;
+      }
+      return details;
+    },
+  });
+  const details = { ...savedDetails, ...analysis.data };
 
   useEffect(() => {
     const d = profile.data;
@@ -40,6 +65,7 @@ export function HouseholdTab() {
         user_id: u.user.id,
         home_type: p.home_type,
         rooms: p.rooms,
+        room_details: details,
         people_count: p.people_count,
         kids: p.kids.split(",").map((s) => s.trim()).filter(Boolean),
         pets: p.pets,
@@ -86,7 +112,7 @@ export function HouseholdTab() {
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("Rooms")}</p>
           <div className="flex flex-wrap gap-2">
-            {roomOptions.map((r) => <Button key={r} variant="outline" aria-pressed={p.rooms.includes(r)} className={chip(p.rooms.includes(r))} onClick={() => setP({ ...p, rooms: toggle(p.rooms, r) })}>{t(r)}</Button>)}
+            {roomOptions.map((r) => <Button key={r} variant="outline" aria-pressed={p.rooms.includes(r)} title={details[r]?.kind} className={`${chip(p.rooms.includes(r))} h-auto min-h-10 max-w-full whitespace-normal break-words`} onClick={() => setP({ ...p, rooms: toggle(p.rooms, r) })}>{details[r] ? roomDisplayName(r, details, language) : t(r)}</Button>)}
           </div>
           <form className="flex max-w-md items-end gap-2" onSubmit={(e) => {
             e.preventDefault();
@@ -99,6 +125,8 @@ export function HouseholdTab() {
             </div>
             <Button type="submit" className="h-10" disabled={!roomName.trim()}><Plus />{t("Add room")}</Button>
           </form>
+          {analysis.isFetching && <p className="text-sm text-muted-foreground">{t("Translating rooms…")}</p>}
+          {analysis.isError && <Button variant="outline" onClick={() => analysis.refetch()}>{t("Retry room translation")}</Button>}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
@@ -120,7 +148,7 @@ export function HouseholdTab() {
           <Label htmlFor="notes">{t("Anything else? (optional)")}</Label>
           <Textarea id="notes" value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} placeholder={t("e.g. We have a dishwasher, no car")} />
         </div>
-        <Button className="h-11" onClick={() => save.mutate()} disabled={save.isPending}>{t("Save household")}</Button>
+        <Button className="h-11" onClick={() => save.mutate()} disabled={save.isPending || analysis.isFetching}>{t("Save household")}</Button>
       </section>
 
       <section className="space-y-4">

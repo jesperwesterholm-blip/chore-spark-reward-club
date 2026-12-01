@@ -51,6 +51,9 @@ export type Database = {
           completed_at: string
           id: string
           points: number
+          reminder_at: string | null
+          reminder_done_at: string | null
+          reminder_label: string | null
           undone_at: string | null
           user_id: string
         }
@@ -60,6 +63,9 @@ export type Database = {
           completed_at?: string
           id?: string
           points: number
+          reminder_at?: string | null
+          reminder_done_at?: string | null
+          reminder_label?: string | null
           undone_at?: string | null
           user_id: string
         }
@@ -69,6 +75,9 @@ export type Database = {
           completed_at?: string
           id?: string
           points?: number
+          reminder_at?: string | null
+          reminder_done_at?: string | null
+          reminder_label?: string | null
           undone_at?: string | null
           user_id?: string
         }
@@ -86,7 +95,9 @@ export type Database = {
         Row: {
           archived: boolean
           created_at: string
+          cycle_minutes: number | null
           due_date: string | null
+          follow_up: string | null
           frequency_days: number | null
           id: string
           last_completed_at: string | null
@@ -99,7 +110,9 @@ export type Database = {
         Insert: {
           archived?: boolean
           created_at?: string
+          cycle_minutes?: number | null
           due_date?: string | null
+          follow_up?: string | null
           frequency_days?: number | null
           id?: string
           last_completed_at?: string | null
@@ -112,7 +125,9 @@ export type Database = {
         Update: {
           archived?: boolean
           created_at?: string
+          cycle_minutes?: number | null
           due_date?: string | null
+          follow_up?: string | null
           frequency_days?: number | null
           id?: string
           last_completed_at?: string | null
@@ -127,33 +142,42 @@ export type Database = {
       household_profiles: {
         Row: {
           created_at: string
+          current_status: string | null
           home_type: string
           kids: Json
           notes: string | null
           people_count: number
           pets: Json
+          return_home_at: string | null
+          room_details: Json
           rooms: Json
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          current_status?: string | null
           home_type?: string
           kids?: Json
           notes?: string | null
           people_count?: number
           pets?: Json
+          return_home_at?: string | null
+          room_details?: Json
           rooms?: Json
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          current_status?: string | null
           home_type?: string
           kids?: Json
           notes?: string | null
           people_count?: number
           pets?: Json
+          return_home_at?: string | null
+          room_details?: Json
           rooms?: Json
           updated_at?: string
           user_id?: string
@@ -228,6 +252,10 @@ export type Database = {
     }
     Functions: {
       complete_chore: { Args: { _chore_id: string }; Returns: number }
+      finish_chore_reminder: {
+        Args: { _completion_id: string }
+        Returns: undefined
+      }
       point_balance: { Args: never; Returns: number }
       redeem_reward: { Args: { _reward_id: string }; Returns: number }
       seed_household: { Args: never; Returns: undefined }

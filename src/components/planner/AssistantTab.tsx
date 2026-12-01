@@ -11,7 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { availabilityQuery, choresQuery, profileQuery } from "./data";
 import { householdContext } from "./context";
 import { useAsk, type NowResult } from "./useAsk";
-import { nextHomeTime, season, statusAt, timeOfDay } from "@/lib/schedule";
+import { season, timeOfDay } from "@/lib/schedule";
+import { currentStatus, returnHomeTime, usePlannerClock } from "@/lib/presence";
 
 type EventResult = { items: { name: string; minutes: number; points: number; when: string }[] };
 
@@ -46,7 +47,8 @@ export function HomePreview() {
   const { t, language } = useLanguage();
   const d = useContextData();
   const ask = useAsk<NowResult>("home");
-  const back = nextHomeTime(d.avail, new Date());
+  const now = usePlannerClock();
+  const back = returnHomeTime(d.profile, d.avail, now);
   return (
     <div className="space-y-3 rounded-xl border p-4">
       <div className="flex items-center gap-2 font-medium"><Home className="size-5 text-primary" />{t("When I get home")}</div>
@@ -65,11 +67,11 @@ export function AssistantTab() {
   const { t, language } = useLanguage();
   const d = useContextData();
   const qc = useQueryClient();
-  const now = new Date();
+  const now = usePlannerClock();
   const [minutes, setMinutes] = useState(20);
   const [tod, setTod] = useState(timeOfDay(now));
   const [sea, setSea] = useState(season(now));
-  const status = statusAt(d.avail, now);
+  const status = currentStatus(d.profile, d.avail, now);
   const nowAsk = useAsk<NowResult>("now");
 
   const [event, setEvent] = useState("Guests coming");

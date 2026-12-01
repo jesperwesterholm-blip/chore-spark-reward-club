@@ -15,6 +15,20 @@
       "when": 1796084698369,
       "tag": "0001_chore_completion_undo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796085146331,
+      "tag": "0002_profile_status_chore_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796085285599,
+      "tag": "0003_custom_room_details",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { useLanguage } from "@/lib/language";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Plus, Sparkles, Trash2, Undo2 } from "lucide-react";
@@ -11,7 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { availabilityQuery, choresQuery, profileQuery, rewardsQuery, type Chore } from "./data";
 import { validPrice, type PriceResult } from "@/lib/pricing";
-import { frequencyLabel, isCompleted, isOverdue, statusAt } from "@/lib/schedule";
+import { frequencyLabel, isCompleted, isOverdue } from "@/lib/schedule";
+import { currentStatus, usePlannerClock } from "@/lib/presence";
+import { validCycle } from "@/lib/reminders";
+import { ChoreTimer } from "./ChoreTimer";
 import { householdContext } from "./context";
 import { useAsk } from "./useAsk";
 import { HomePreview } from "./AssistantTab";
@@ -33,15 +36,11 @@ export function ChoresTab() {
   const rewards = useQuery(rewardsQuery);
   const pricing = useAsk<PriceResult>("price");
   const [autoPoints, setAutoPoints] = useState(true);
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = usePlannerClock();
   const [view, setView] = useState<"todo" | "completed">("todo");
-  const away = avail.data ? statusAt(avail.data, now) !== "home" : false;
+  const away = currentStatus(profile.data, avail.data ?? [], now) !== "home";
 
-  const refresh = () => Promise.all(["chores", "balance", "history"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+  const refresh = () => Promise.all(["chores", "balance", "history", "reminders"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
 
   const complete = useMutation({
     mutationFn: async (c: Chore) => {
@@ -77,10 +76,10 @@ export function ChoresTab() {
     onSuccess: refresh,
   });
 
-  const [form, setForm] = useState({ name: "", points: "10", minutes: "10", freq: "7" });
+  const [form, setForm] = useState({ name: "", points: "10", minutes: "10", freq: "7", timed: false, cycle: "60", followUp: "" });
   const [showForm, setShowForm] = useState(false);
   const add = useMutation({
-    mutationFn: async ({ rows, automatic = false }: { rows: { name: string; points: number; minutes: number; frequency_days: number | null }[]; automatic?: boolean }) => {
+    mutationFn: async ({ rows, automatic = false }: { rows: { name: string; points: number; minutes: number; frequency_days: number | null; cycle_minutes?: number; follow_up?: string }[]; automatic?: boolean }) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Sign in to add a chore");
       const userId = u.user.id;
@@ -133,7 +132,10 @@ export function ChoresTab() {
           className="grid gap-3 rounded-xl border p-4 sm:grid-cols-5"
           onSubmit={(e) => {
             e.preventDefault();
-            add.mutate({ automatic: autoPoints, rows: [{ name: form.name.trim(), points: Number(form.points), minutes: Number(form.minutes), frequency_days: Number(form.freq) || null }] });
+            try {
+              const timer = form.timed ? validCycle(Number(form.cycle), form.followUp) : {};
+              add.mutate({ automatic: autoPoints, rows: [{ name: form.name.trim(), points: Number(form.points), minutes: Number(form.minutes), frequency_days: Number(form.freq) || null, ...timer }] });
+            } catch (error) { toast.error(t(error instanceof Error ? error.message : "Choose a duration and follow-up action")); }
           }}
         >
           <div className="space-y-1 sm:col-span-2">
@@ -153,6 +155,8 @@ export function ChoresTab() {
             <Input id="cfreq" type="number" min={0} value={form.freq} onChange={(e) => setForm({ ...form, freq: e.target.value })} />
           </div>
           <label className="flex items-center gap-2 sm:col-span-5"><Checkbox checked={autoPoints} onCheckedChange={(value) => setAutoPoints(value === true)} />{t("AI chooses points")}</label>
+          <label className="flex items-center gap-2 sm:col-span-5"><Checkbox checked={form.timed} onCheckedChange={(value) => setForm({ ...form, timed: value === true })} />{t("Follow-up reminder")}</label>
+          {form.timed && <div className="grid gap-3 sm:col-span-5 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor="new-cycle">{t("Cycle duration (minutes)")}</Label><Input id="new-cycle" type="number" min={1} max={10080} required value={form.cycle} onChange={(event) => setForm({ ...form, cycle: event.target.value })} /></div><div className="space-y-1"><Label htmlFor="new-follow">{t("Remind me to")}</Label><Input id="new-follow" required placeholder={t("e.g. Hang the laundry")} value={form.followUp} onChange={(event) => setForm({ ...form, followUp: event.target.value })} /></div></div>}
           <Button type="submit" disabled={add.isPending} className="sm:col-span-5">{add.isPending ? t("Pricing…") : t("Save chore")}</Button>
         </form>
       )}
@@ -216,12 +220,14 @@ export function ChoresTab() {
               <div className="text-sm text-muted-foreground">
                 ⭐ {c.points} {t("pts")} · {c.minutes} {t("min")} · {c.one_off ? t("Once") : (c.frequency_days && ![1, 7, 14, 30].includes(c.frequency_days) ? t("Every {days} days", { days: c.frequency_days }) : t(frequencyLabel(c.frequency_days)))} · {c.last_completed_at && ago(c.last_completed_at).startsWith("Done ") && !["Done today", "Done yesterday"].includes(ago(c.last_completed_at)) ? t("Done {days} days ago", { days: Math.floor((now.getTime() - new Date(c.last_completed_at).getTime()) / 86_400_000) }) : t(ago(c.last_completed_at))}
               </div>
+              {c.cycle_minutes && <p className="mt-1 break-words text-sm text-muted-foreground">{t("Follow-up after {minutes} min: {name}", { minutes: c.cycle_minutes, name: c.follow_up ?? "" })}</p>}
             </div>
-            <div className="flex shrink-0 gap-1">
+            <div className="flex shrink-0 flex-wrap justify-end gap-1 max-sm:max-w-28">
+              <ChoreTimer chore={c} />
               {view === "completed" ? (
                 <Button variant="outline" className="h-10" aria-label={t("Undo {name}", { name: c.name })} onClick={() => undo.mutate(c)} disabled={undo.isPending || complete.isPending}><Undo2 />{t("Undo")}</Button>
               ) : (
-                <Button className="h-10" onClick={() => complete.mutate(c)} disabled={complete.isPending || undo.isPending}><Check />{t("Done")}</Button>
+                <Button className="h-10" onClick={() => complete.mutate(c)} disabled={complete.isPending || undo.isPending}><Check />{t(c.cycle_minutes ? "Start" : "Done")}</Button>
               )}
               <Button variant="ghost" size="icon" aria-label={t("Remove {name}", { name: c.name })} onClick={() => remove.mutate(c.id)}>
                 <Trash2 />

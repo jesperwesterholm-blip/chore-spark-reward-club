@@ -36,5 +36,8 @@ use the editor.
 - AI calls go through askAssistant (src/lib/assistant.functions.ts, requireSupabaseAuth) with strict JSON schemas per mode; client sends household context. Why: credits stay behind sign-in.
 - src/start.ts uses our own attachSupabaseAuth (src/lib/auth-attacher.ts). Why: the generated attacher was absent.
 - Schedule rule: time not covered by an availability block counts as "home". Why: simplest default for users.
+- Saved profile presence overrides weekly availability until cleared; an elapsed return time means home. Why: manual whereabouts must drive both current and return-home suggestions.
+- Chore cycle settings generate reminder snapshots through a completion trigger; reminders are read globally and acknowledged by an owner-checked RPC without points. Why: timers survive reloads and Undo removes the matching reminder without exposing ledger writes.
 - LanguageProvider owns device-local language selection and explicit UI dictionaries; useAsk passes the selected response language without changing stored names. Why: translations must not mutate household data or cause SSR mismatches.
+- Custom room originals remain stable; authenticated rooms-mode classification stores all language labels and semantic room types in household metadata, reused for display and AI context. Why: language switches must preserve room identity while recommendations understand its purpose.
 - Custom chore/reward creation calls the authenticated price mode before inserting, validates a positive integer and prices only the new entry against existing chores and rewards. Why: automatic pricing must preserve earned points and existing household choices.

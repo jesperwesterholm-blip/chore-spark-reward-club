@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Bot, Gift, Home, ListChecks, LogOut } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Bot, Gift, Home, ListChecks } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { AuthScreen } from "@/components/planner/AuthScreen";
@@ -11,7 +10,9 @@ import { RewardsTab } from "@/components/planner/RewardsTab";
 import { AssistantTab } from "@/components/planner/AssistantTab";
 import { HouseholdTab } from "@/components/planner/HouseholdTab";
 import { balanceQuery, profileQuery } from "@/components/planner/data";
-import { LanguagePicker, useLanguage } from "@/lib/language";
+import { useLanguage } from "@/lib/language";
+import { ProfileMenu } from "@/components/planner/ProfileMenu";
+import { Reminders } from "@/components/planner/Reminders";
 
 const TABS = [
   { id: "chores", label: "Chores", icon: ListChecks },
@@ -66,12 +67,9 @@ function Planner() {
             <span className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground" aria-label="Points balance">
               ⭐ {balance.data ?? 0} {t("pts")}
             </span>
-            <Button variant="ghost" size="icon" aria-label={t("Sign out")} onClick={() => supabase.auth.signOut()}>
-              <LogOut />
-            </Button>
+            <ProfileMenu />
           </div>
         </div>
-        <div className="mx-auto flex max-w-3xl justify-end px-4 pb-2"><LanguagePicker /></div>
         <nav className="mx-auto hidden max-w-3xl gap-1 px-4 pb-2 sm:flex">
           {TABS.map((t) => (
             <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${tab === t.id ? "bg-accent text-primary" : "text-muted-foreground"}`}>
@@ -82,6 +80,7 @@ function Planner() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-5">
+        {profile.isSuccess && <Reminders />}
         <h2 className="mb-4 text-2xl font-bold">{t(TABS.find((item) => item.id === tab)?.label ?? "Chores")}</h2>
         {!profile.isSuccess ? (
           <p className="text-muted-foreground">{t("Setting up your household…")}</p>

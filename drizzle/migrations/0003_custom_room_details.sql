@@ -1,0 +1,1 @@
+ALTER TABLE public.household_profiles ADD COLUMN room_details jsonb NOT NULL DEFAULT '{}'::jsonb;

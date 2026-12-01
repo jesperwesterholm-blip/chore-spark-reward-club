@@ -33,6 +33,11 @@ export const balanceQuery = queryOptions({
   queryKey: ["balance"],
   queryFn: async () => unwrap(await supabase.rpc("point_balance")),
 });
+export const remindersQuery = queryOptions({
+  queryKey: ["reminders"],
+  queryFn: async () => unwrap(await supabase.from("chore_completions").select("id,chore_name,reminder_at,reminder_label,reminder_done_at,undone_at").not("reminder_at", "is", null).is("undone_at", null).is("reminder_done_at", null).order("reminder_at").limit(100)),
+  refetchInterval: 30_000,
+});
 export const historyQuery = queryOptions({
   queryKey: ["history"],
   queryFn: async () => {

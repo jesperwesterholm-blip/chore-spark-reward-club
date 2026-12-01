@@ -8,7 +8,7 @@ export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        mode: z.enum(["starter", "balance", "now", "home", "event", "price"]),
+        mode: z.enum(["starter", "balance", "now", "home", "event", "price", "rooms"]),
         context: z.string().max(20000),
       })
       .parse(d),

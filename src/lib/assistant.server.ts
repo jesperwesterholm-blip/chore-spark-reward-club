@@ -1,6 +1,6 @@
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 
-type Mode = "starter" | "balance" | "now" | "home" | "event" | "price";
+type Mode = "starter" | "balance" | "now" | "home" | "event" | "price" | "rooms";
 const str = { type: "string" } as const;
 const int = { type: "integer" } as const;
 const obj = (props: Record<string, unknown>) => ({
@@ -14,12 +14,16 @@ const arr = (items: unknown) => ({ type: "array", items });
 const suggestion = obj({ chore_id: str, name: str, minutes: int, reason: str });
 
 const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
+  rooms: {
+    task: "For every name in room_names, identify what kind of household room it means, regardless of input language. Preserve original exactly. Return kind as a descriptive English room type and natural room names in en (English), sv (Swedish), es (Spanish), fr (French), de (German). These language fields override the response_language instruction. Translate the meaning, not just spelling. For example Swedish klädkammare is a walk-in closet/dressing room, not a bedroom or laundry room. Preserve personal names or ambiguous nicknames rather than inventing a room type; use kind=unknown when uncertain.",
+    schema: obj({ rooms: arr(obj({ original: str, kind: str, en: str, sv: str, es: str, fr: str, de: str })) }),
+  },
   price: {
     task: "Choose a positive integer amount for the new_item only. For kind=chore it is the points earned; for kind=reward it is the redemption cost. Use all existing chores and rewards as the household's economy: consider chore effort, minutes, household size, reward value and how many chores should earn it. Do not change existing entries. Give a short reason. Never use zero or negative amounts.",
     schema: obj({ amount: int, reason: str }),
   },
   starter: {
-    task: "Suggest 8-12 chores that fit this household (home type, rooms, people, kids, pets). For each give how often it should be done (frequency_days, 1=daily, 7=weekly...), estimated minutes, fair points (roughly 1 point per 2 minutes of effort, more for unpleasant tasks) and a one-line reason. Skip chores already in the list.",
+    task: "Suggest 8-12 chores that fit this household (home type, rooms, people, kids, pets). Use room_types and household.room_details to understand custom rooms; interpret unclassified names in their original language. Include relevant chores for custom rooms: a walk-in closet/klädkammare needs organizing clothing, dusting shelves and vacuuming, not washing-machine maintenance. For each give how often it should be done (frequency_days, 1=daily, 7=weekly...), estimated minutes, fair points (roughly 1 point per 2 minutes of effort, more for unpleasant tasks) and a one-line reason. Skip chores already in the list.",
     schema: obj({ chores: arr(obj({ name: str, minutes: int, frequency_days: int, points: int, reason: str })) }),
   },
   balance: {
@@ -31,7 +35,7 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   home: {
-    task: "The user is not at home now. Using their schedule, say when they get home and how much free time they likely have, then list 2-4 chores from their list (id as chore_id) that are most worth doing once home. message should read like: 'Home at 17:00 — about 40 minutes before dinner.' reminders: overdue items.",
+    task: "The user is not at home now. Honor current_status and next_time_home: a manual status overrides the weekly schedule. Use the supplied return time when present; if null, do not invent a return time or free-time estimate. List 2-4 chores from their list (id as chore_id) that are most worth doing once home. When a return time is known, message may read like: 'Home at 17:00 — here is what is worth doing.' reminders: overdue items.",
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   event: {
