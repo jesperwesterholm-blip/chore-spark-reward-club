@@ -68,7 +68,7 @@ function Planner() {
   useEffect(() => () => qc.clear(), [qc]);
 
   return (
-    <div className="min-h-screen bg-background pb-24 sm:pb-8">
+    <div className="min-h-screen bg-background pb-8">
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
           <h1 className="min-w-0 text-lg font-bold">🧹 {t("Chore & Reward Planner")}</h1>
@@ -80,9 +80,9 @@ function Planner() {
             <ProfileMenu />
           </div>
         </div>
-        <nav className="mx-auto hidden max-w-3xl gap-1 px-4 pb-2 sm:flex">
+        <nav aria-label={t("Main menu")} className="mx-auto grid max-w-3xl grid-cols-2 gap-1 px-4 pb-2 sm:flex">
           {visibleTabs.map((t) => (
-            <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${tab === t.id ? "bg-accent text-primary" : "text-muted-foreground"}`}>
+            <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`flex min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium sm:justify-start sm:px-4 ${tab === t.id ? "bg-accent text-primary" : "text-muted-foreground"}`}>
               <span className="relative"><t.icon className="size-4" /><NotificationBadge count={t.id === "chores" ? counts?.chores ?? 0 : t.id === "rewards" ? counts?.rewards ?? 0 : 0} /></span> {translateTab(t.label)}
             </Button>
           ))}
@@ -97,13 +97,6 @@ function Planner() {
         ) : <PlannerContent tab={tab} />}
       </main>
 
-      <nav className={`fixed inset-x-0 bottom-0 grid ${visibleTabs.length === 3 ? "grid-cols-3" : "grid-cols-4"} border-t bg-background sm:hidden`}>
-        {visibleTabs.map((t) => (
-          <Button key={t.id} variant="ghost" onClick={() => navigate({ search: { tab: t.id } })} className={`h-auto min-h-16 min-w-0 flex-col gap-1 whitespace-normal rounded-none px-1 py-2.5 text-center text-xs font-medium ${tab === t.id ? "text-primary" : "text-muted-foreground"}`}>
-            <span className="relative"><t.icon className="size-5 shrink-0" /><NotificationBadge count={t.id === "chores" ? counts?.chores ?? 0 : t.id === "rewards" ? counts?.rewards ?? 0 : 0} /></span> {translateTab(t.label)}
-          </Button>
-        ))}
-      </nav>
     </div>
   );
 }

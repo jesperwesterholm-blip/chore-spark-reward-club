@@ -1,4 +1,5 @@
 export const translations: Record<string, readonly string[]> = {
+  "Main menu": ["Huvudmeny", "Menú principal", "Menu principal", "Hauptmenü"],
   "Notifications": ["Notiser", "Notificaciones", "Notifications", "Benachrichtigungen"],
   "Notifications ({count} unread)": ["Notiser ({count} olästa)", "Notificaciones ({count} sin leer)", "Notifications ({count} non lues)", "Benachrichtigungen ({count} ungelesen)"],
   "Your family activity and reminders": ["Din familjs händelser och påminnelser", "Actividad familiar y recordatorios", "Activité familiale et rappels", "Familienaktivität und Erinnerungen"],

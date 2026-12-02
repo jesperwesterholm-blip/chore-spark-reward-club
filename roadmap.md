@@ -1,6 +1,7 @@
 # Tasks
-- [ ] Add a persistent in-app notification list, four category choices, optional banners/sound/browser alerts without Firebase.
-- [ ] Add personal unread counters for reward requests/results/redemptions and chore activity on desktop/mobile; verify approval and redemption end to end.
+- [x] Fix mobile menu showing only Chores; verified all tabs reachable on a phone-size screen.
+- [x] Add a persistent in-app notification list, four category choices, optional banners/sound/browser alerts without Firebase.
+- [x] Add personal unread counters for reward requests/results/redemptions and chore activity on desktop/mobile; verify approval and redemption end to end.
 - [ ] Verify in-app alerts for reward approval/redemption and explain browser alerts require the app to remain open.
 - [x] Remove reviewed child reward proposals from the admin queue while keeping the child's results; verified filtering tests, signed-in page, and approval/redemption code.
 - [x] Restrict child profile editing to household admins in the UI and database; verify admin edits and child/adult denial.
