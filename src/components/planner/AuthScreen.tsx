@@ -12,7 +12,7 @@ const G = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fil
 
 export function AuthScreen() {
   const { t, language } = useLanguage();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,6 +21,13 @@ export function AuthScreen() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    if (mode === "reset") {
+      const r = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/?reset=1` });
+      setBusy(false);
+      if (r.error) { toast.error(r.error.message); return; }
+      setSent(true);
+      return;
+    }
     const invitation = householdInviteToken(new URLSearchParams(window.location.search).get("invite"), sessionStorage.getItem("household-invite"));
     const confirmationUrl = new URL(window.location.origin);
     if (invitation) { confirmationUrl.searchParams.set("invite", invitation); confirmationUrl.searchParams.set("tab", "household"); }
@@ -51,20 +58,21 @@ export function AuthScreen() {
           <p className="mt-1 text-sm text-muted-foreground">{t("Do chores, earn points, pick rewards.")}</p>
         </div>
         {sent ? (
-          <p className="rounded-lg bg-accent p-4 text-center text-sm">{t("Check your email and click the link to confirm your account.")}</p>
+          <p className="rounded-lg bg-accent p-4 text-center text-sm">{mode === "reset" ? t("Check your email and click the link to choose a new password.") : t("Check your email and click the link to confirm your account.")}</p>
         ) : (
           <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="email">{t("Email")}</Label>
               <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
-            <div className="space-y-1">
+            {mode !== "reset" && <div className="space-y-1">
               <Label htmlFor="password">{t("Password")}</Label>
               <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
+            </div>}
             <Button type="submit" className="h-11 w-full" disabled={busy}>
-              {mode === "in" ? t("Sign in") : t("Create account")}
+              {mode === "in" ? t("Sign in") : mode === "up" ? t("Create account") : t("Send reset link")}
             </Button>
+            {mode === "in" && <button type="button" className="w-full text-center text-sm text-primary underline" onClick={() => { setMode("reset"); setSent(false); }}>{t("Forgot password?")}</button>}
           </form>
         )}
         <div className="space-y-2">
@@ -77,9 +85,9 @@ export function AuthScreen() {
           <Button variant="outline" className="h-11 w-full" onClick={() => social("lovable")}>{t("Continue with Lovable")}</Button>
         </div>
         <p className="text-center text-sm text-muted-foreground">
-          {mode === "in" ? t("New here?") : t("Already have an account?")}{" "}
-          <button className="font-medium text-primary underline" onClick={() => { setMode(mode === "in" ? "up" : "in"); setSent(false); }}>
-            {mode === "in" ? t("Create an account") : t("Sign in")}
+          {mode !== "up" ? t("New here?") : t("Already have an account?")}{" "}
+          <button className="font-medium text-primary underline" onClick={() => { setMode(mode === "up" ? "in" : "up"); setSent(false); }}>
+            {mode !== "up" ? t("Create an account") : t("Sign in")}
           </button>
         </p>
       </div>

@@ -13,6 +13,7 @@ import { balanceQuery, profileQuery, useFamily } from "@/components/planner/data
 import { FamilyPanel } from "@/components/planner/FamilyPanel";
 import { useLanguage } from "@/lib/language";
 import { ProfileMenu } from "@/components/planner/ProfileMenu";
+import { SetPasswordDialog } from "@/components/planner/SetPasswordDialog";
 import { Reminders } from "@/components/planner/Reminders";
 import { NotificationBadge, NotificationCenter, useNotifications } from "@/components/planner/NotificationCenter";
 
@@ -25,10 +26,10 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab; invite?: string } => {
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; invite?: string; reset?: boolean } => {
     const t = s["tab"];
     const invite = s["invite"];
-    return { ...(TABS.some((x) => x.id === t) ? { tab: t as Tab } : {}), ...(typeof invite === "string" && /^[a-f0-9-]{72}$/.test(invite) ? { invite } : {}) };
+    return { ...(TABS.some((x) => x.id === t) ? { tab: t as Tab } : {}), ...(typeof invite === "string" && /^[a-f0-9-]{72}$/.test(invite) ? { invite } : {}), ...(s["reset"] === 1 || s["reset"] === "1" || s["reset"] === true ? { reset: true } : {}) };
   },
   head: () => ({
     meta: [
@@ -57,7 +58,7 @@ function Planner() {
   const { t } = useLanguage();
   const qc = useQueryClient();
   const translateTab = t;
-  const { tab = "chores" } = Route.useSearch();
+  const { tab = "chores", reset } = Route.useSearch();
   const navigate = Route.useNavigate();
   const profile = useQuery(profileQuery);
   const balance = useQuery({ ...balanceQuery, enabled: profile.isSuccess });
@@ -69,6 +70,7 @@ function Planner() {
 
   return (
     <div className="min-h-screen bg-background pb-8">
+      <SetPasswordDialog open={!!reset} onDone={() => { void navigate({ search: { tab }, replace: true }); }} />
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
           <h1 className="min-w-0 text-lg font-bold">🧹 {t("Chore & Reward Planner")}</h1>
