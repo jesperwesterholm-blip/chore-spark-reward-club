@@ -43,7 +43,7 @@ export function AuthScreen() {
     if (mode === "up" && !res.data.session) setSent(true);
   }
 
-  async function social(p: "google" | "lovable") {
+  async function social(p: "google") {
     const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }
@@ -82,7 +82,6 @@ export function AuthScreen() {
             className="flex h-11 w-full items-center justify-center gap-[10px] rounded-md border border-[#747775] bg-[#FFFFFF] px-3 text-sm font-medium text-[#1F1F1F]"
           >
             <span aria-hidden="true" className="block h-[18px] w-[18px] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: G }} />{t("Continue with Google")}</button>
-          <Button variant="outline" className="h-11 w-full" onClick={() => social("lovable")}>{t("Continue with Lovable")}</Button>
         </div>
         <p className="text-center text-sm text-muted-foreground">
           {mode !== "up" ? t("New here?") : t("Already have an account?")}{" "}

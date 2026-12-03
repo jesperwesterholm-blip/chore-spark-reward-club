@@ -47,7 +47,7 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
 
 export async function runAssistant(mode: Mode, context: string) {
   const { task, schema } = MODES[mode];
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env['GEMINI_API_KEY'];
   if (!apiKey) {
     console.error("GEMINI_API_KEY saknas i process.env");
     return { ok: false as const, error: "GEMINI_API_KEY is missing on server." };
