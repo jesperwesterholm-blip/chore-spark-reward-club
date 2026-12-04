@@ -14,6 +14,7 @@ import { householdContext } from "./context";
 import { useAsk, type NowResult } from "./useAsk";
 import { season, timeOfDay } from "@/lib/schedule";
 import { currentStatus, returnHomeTime, usePlannerClock } from "@/lib/presence";
+import { useChoreLabels } from "./useChoreLabels";
 
 type EventResult = { items: { name: string; minutes: number; points: number; when: string }[] };
 
@@ -26,6 +27,7 @@ function useContextData() {
 
 function SuggestionList({ r }: { r: NowResult }) {
   const { t, language } = useLanguage();
+  const labels = useChoreLabels([r.message, ...r.reminders, ...r.suggestions.flatMap((s) => [s.name, s.reason])]);
   const now = usePlannerClock();
   const chores = useQuery(choresQuery);
   const family = useFamily();
@@ -40,13 +42,13 @@ function SuggestionList({ r }: { r: NowResult }) {
   });
   return (
     <div className="space-y-2 rounded-xl border border-primary/40 bg-accent/50 p-4">
-      <p className="font-medium">{r.message}</p>
+      <p className="font-medium">{labels.label(r.message)}</p>
       {r.suggestions.map((s, i) => {
         const chore = chores.data?.find((c) => c.id === s.chore_id);
         return (
         <div key={i} className="rounded-lg bg-background p-3">
-          <div className="font-medium">{s.name} <span className="text-sm font-normal text-muted-foreground">· {s.minutes} min</span></div>
-          <div className="text-sm text-muted-foreground">{s.reason}</div>
+          <div className="font-medium">{labels.label(chore?.name ?? s.name)} <span className="text-sm font-normal text-muted-foreground">· {s.minutes} {t("min")}</span></div>
+          <div className="text-sm text-muted-foreground">{labels.label(s.reason)}</div>
           {chore && <Button className="mt-2 h-auto min-h-10 max-w-full whitespace-normal" variant="outline" disabled={claim.isPending || isCompleted(chore, now) || !!chore.claimed_by} onClick={() => claim.mutate(chore.id)}>
             {chore.claimed_by ? t("{name} is taking this", { name: family.nameOf(chore.claimed_by) }) : isCompleted(chore, now) ? t("Completed") : t("I'll do it")}
           </Button>}
@@ -54,7 +56,7 @@ function SuggestionList({ r }: { r: NowResult }) {
       ); })}
       {r.reminders.length > 0 && (
         <ul className="space-y-1 text-sm">
-          {r.reminders.map((m, i) => <li key={i}>🔔 {m}</li>)}
+          {r.reminders.map((m, i) => <li key={i}>🔔 {labels.label(m)}</li>)}
         </ul>
       )}
     </div>

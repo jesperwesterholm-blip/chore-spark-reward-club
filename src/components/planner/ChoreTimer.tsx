@@ -11,7 +11,7 @@ import { useLanguage } from "@/lib/language";
 import { supportsProgramCycle, validCycle } from "@/lib/reminders";
 import type { Chore } from "./data";
 
-export function ChoreTimer({ chore }: { chore: Chore }) {
+export function ChoreTimer({ chore, displayName = chore.name }: { chore: Chore; displayName?: string }) {
   const { t } = useLanguage();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -34,9 +34,9 @@ export function ChoreTimer({ chore }: { chore: Chore }) {
   });
   if (!supportsProgramCycle(chore.name)) return null;
   return <Popover open={open} onOpenChange={(value) => { setOpen(value); if (value) { setMinutes(String(chore.cycle_minutes ?? 60)); setLabel(chore.follow_up ?? ""); } }}>
-    <PopoverTrigger asChild><Button variant="ghost" size="icon" title={t("Set timer")} aria-label={t("Timer for {name}", { name: chore.name })}><Timer className={chore.cycle_minutes ? "text-primary" : ""} /></Button></PopoverTrigger>
+    <PopoverTrigger asChild><Button variant="ghost" size="icon" title={t("Set timer")} aria-label={t("Timer for {name}", { name: displayName })}><Timer className={chore.cycle_minutes ? "text-primary" : ""} /></Button></PopoverTrigger>
     <PopoverContent align="end" className="max-w-[calc(100vw-2rem)] space-y-3">
-      <h3 className="break-words font-semibold">{chore.name}</h3>
+      <h3 className="break-words font-semibold">{displayName}</h3>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save.mutate(false); }}>
         <Label htmlFor={`cycle-${chore.id}`}>{t("Cycle duration (minutes)")}</Label><Input id={`cycle-${chore.id}`} type="number" min={1} max={10080} required value={minutes} onChange={(event) => setMinutes(event.target.value)} />
         <Label htmlFor={`follow-${chore.id}`}>{t("Remind me to")}</Label><Input id={`follow-${chore.id}`} required value={label} onChange={(event) => setLabel(event.target.value)} placeholder={t("e.g. Empty the dishwasher")} />

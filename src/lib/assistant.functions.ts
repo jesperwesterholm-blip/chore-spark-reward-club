@@ -3,13 +3,15 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { runAssistant } from "./assistant.server";
 import { canManageTasks } from "./family";
+import { choreTranslationInput } from "./chore-labels";
+import { translateChoreText } from "./chore-translation.server";
 
 export const askAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
     z
       .object({
-        mode: z.enum(["starter", "balance", "now", "home", "event", "price", "rooms", "rewards"]),
+        mode: z.enum(["starter", "balance", "now", "home", "event", "price", "rooms", "rewards", "translate"]),
         context: z.string().max(20000),
       })
       .parse(d),
@@ -17,6 +19,10 @@ export const askAssistant = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: role, error } = await context.supabase.rpc("my_household_role");
     if (error || !role) throw new Error("Household not found");
+    if (data.mode === "translate") {
+      const input = choreTranslationInput.parse(JSON.parse(data.context));
+      return translateChoreText(input);
+    }
     if (data.mode === "rewards") {
       const input = z.object({ response_language: z.string(), target_user_id: z.string().uuid().optional() }).parse(JSON.parse(data.context));
       const targetId = role === "admin" ? input.target_user_id ?? context.userId : context.userId;

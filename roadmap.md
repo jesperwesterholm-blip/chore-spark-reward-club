@@ -1,4 +1,5 @@
 # Tasks
+- [x] Translate saved and custom chore names consistently when switching language without changing stored names; verified custom Swedish search, reload cache, switching back to English and mobile layout on a signed-in test account.
 - [x] Fix mobile menu showing only Chores; verified all tabs reachable on a phone-size screen.
 - [x] Add a persistent in-app notification list, four category choices, optional banners/sound/browser alerts without Firebase.
 - [x] Add personal unread counters for reward requests/results/redemptions and chore activity on desktop/mobile; verify approval and redemption end to end.
