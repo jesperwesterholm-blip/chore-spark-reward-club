@@ -9,7 +9,7 @@ export async function translateChoreText(input: z.infer<typeof choreTranslationI
     const prompt = `Translate every string in texts into ${input.response_language}, detecting the original language for each string independently. These are household chore names, follow-up actions or short explanations. Preserve meaning, personal names, numbers and durations. If already in the target language, keep it unchanged. Return ONLY valid JSON matching {"translations":[{"original":"...","translated":"..."}]}. Input: ${JSON.stringify(input)}`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
