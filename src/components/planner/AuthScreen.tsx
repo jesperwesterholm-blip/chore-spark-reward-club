@@ -44,7 +44,7 @@ export function AuthScreen() {
   }
 
   async function social(p: "google") {
-    const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin });
+    const r = await supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: window.location.origin } });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }
 
