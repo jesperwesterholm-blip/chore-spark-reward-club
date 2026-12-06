@@ -36,7 +36,7 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   home: {
-    task: "The user is not at home now. Honor current_status and next_time_home: a manual status overrides the weekly schedule. Use the supplied return time when present; if null, do not invent a return time or free-time estimate. List 2-4 chores from their list (id as chore_id) that are most worth doing once home. When a return time is known, message may read like: 'Home at 17:00 — here is what is worth doing.' reminders: overdue items.",
+    task: "The user is not at home now. Honor current_status and next_time_home: a manual status overrides the weekly schedule. Use the supplied return time when present; if null, do not invent a return time or free-time estimate. List 2-4 chores from their list (id as chore_id) that are most worth doing once home. Fit them to time_of_day and season at the return time (e.g. evening = quiet kitchen reset and tidying, no vacuuming late; autumn = entry mats and leaves). When a return time is known, message may read like: 'Home at 17:00 — here is what is worth doing.' reminders: overdue items.",
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   event: {

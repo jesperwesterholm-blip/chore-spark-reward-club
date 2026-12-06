@@ -75,7 +75,7 @@ export function HomePreview() {
       <p className="text-sm text-muted-foreground">
         {t("You're not home right now{back}. See what to do once you're back.", { back: back ? t(" — back around {time}", { time: back.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", weekday: "short" }) }) : "" })}
       </p>
-      <Button variant="outline" disabled={ask.isPending} onClick={() => ask.mutate({ ...householdContext(d.profile, d.avail, d.chores), next_time_home: back?.toString() ?? null })}>
+      <Button variant="outline" disabled={ask.isPending} onClick={() => ask.mutate({ ...householdContext(d.profile, d.avail, d.chores), next_time_home: back?.toString() ?? null, time_of_day: timeOfDay(back ?? now), season: season(back ?? now) })}>
         <Sparkles /> {ask.isPending ? t("Planning…") : t("Show my after-home list")}
       </Button>
       {ask.data && <SuggestionList r={ask.data} />}
