@@ -32,7 +32,7 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
     schema: obj({ chores: arr(obj({ id: str, points: int })), rewards: arr(obj({ id: str, cost: int })), note: str }),
   },
   now: {
-    task: "The user has the given minutes available right now. Suggest exactly 3 chores from their list that fit the time, time of day and season, prioritising overdue or long-neglected ones. Use the chore's id as chore_id. Add friendly short reminders for overdue chores, and a one-sentence message.",
+    task: "The user has minutes_available right now and will do ONE of the 3 suggestions. Suggest exactly 3 different chores from their list. Each must take at most minutes_available, and should make good use of it: prefer chores whose minutes are close to minutes_available (roughly 60-100% of it); only pick much shorter chores when nothing longer fits. Do not always pick the shortest chores. Match time_of_day: morning = quick start-of-day tasks (beds, dishes, airing), afternoon = bigger cleaning, laundry, errands, evening = quiet tidying, kitchen reset, preparing for tomorrow; avoid noisy tasks like vacuuming late at night. Match season: e.g. spring = window cleaning and deep cleaning, summer = balcony/garden and airing, autumn = leaves, entry mats, wardrobe swap, winter = entryway snow and wet floors, cozy indoor tidying. Within that, prioritise overdue or long-neglected ones. In each reason, briefly mention why it fits the time, time of day or season. Use the chore's id as chore_id. Add friendly short reminders for overdue chores, and a one-sentence message.",
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   home: {
