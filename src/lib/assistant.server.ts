@@ -40,7 +40,7 @@ const MODES: Record<Mode, { task: string; schema: Record<string, unknown> }> = {
     schema: obj({ message: str, suggestions: arr(suggestion), reminders: arr(str) }),
   },
   event: {
-    task: "Create a short checklist (5-10 items) of chores to do before the given event and date, tailored to the household. Give minutes, fair points and when to do it (e.g. 'Day before').",
+    task: "Create a short checklist (5-10 items) of chores to do before the given event and date, tailored to the household (rooms, pets, kids). Each event needs clearly different chores: Guests coming = make the home welcoming and presentable: tidy living room and entrance, clean guest bathroom with fresh towels, wipe kitchen surfaces, vacuum visible floors, clear coat space, make guest bed if staying over. Away for the day = everyone leaves for a day (work, school, outing): load and start dishwasher, take out trash, check stove/iron/candles are off, close windows, feed and water pets, quick tidy so coming home is nice, turn off lights. Going on vacation = away several days or weeks: empty fridge of perishables, take out all trash and recycling, water plants or arrange watering, arrange pet care, unplug appliances, empty and air the dishwasher and washing machine, lower heating, lock windows, change bed linen so you come home to fresh beds, pause deliveries. Do not reuse the generic cleaning list across events. Give minutes, fair points and when to do it (e.g. 'Day before').",
     schema: obj({ items: arr(obj({ name: str, minutes: int, points: int, when: str })) }),
   },
 };

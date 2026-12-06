@@ -63,6 +63,12 @@ function SuggestionList({ r }: { r: NowResult }) {
   );
 }
 
+const EVENT_HINTS: Record<string, string> = {
+  "Guests coming": "Make the home welcoming before visitors arrive.",
+  "Away for the day": "Leave the home safe and tidy when everyone is out all day.",
+  "Going on vacation": "Prepare the home for several days or weeks away.",
+};
+
 export function HomePreview() {
   const { t, language } = useLanguage();
   const d = useContextData();
@@ -156,10 +162,11 @@ export function AssistantTab() {
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-primary" />{t("Plan for an event")}</h2>
         <div className="flex flex-wrap gap-2">
-          {["Guests coming", "Going out", "Vacation"].map((e) => (
+          {["Guests coming", "Away for the day", "Going on vacation"].map((e) => (
             <button key={e} className={chip(event === e)} onClick={() => setEvent(e)}>{t(e)}</button>
           ))}
         </div>
+        <p className="text-sm text-muted-foreground">{t(EVENT_HINTS[event] ?? "")}</p>
         <div className="max-w-xs space-y-1">
           <Label htmlFor="edate">{t("Date")}</Label>
           <Input id="edate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
