@@ -44,7 +44,12 @@ export function AuthScreen() {
   }
 
   async function social(p: "google") {
-    const r = await supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: window.location.origin } });
+    // Lovable-hosted sites use the managed helper; self-hosted copies (e.g. AWS) sign in directly.
+    const host = window.location.hostname;
+    const lovableHost = host.endsWith(".lovable.app") || host.endsWith(".lovableproject.com") || host.endsWith(".lovable.dev");
+    const r = lovableHost
+      ? await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin })
+      : await supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: window.location.origin } });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   }
 
