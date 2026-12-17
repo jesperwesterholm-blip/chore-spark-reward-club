@@ -163,7 +163,7 @@ export function AssistantTab() {
         <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-primary" />{t("Plan for an event")}</h2>
         <div className="flex flex-wrap gap-2">
           {["Guests coming", "Away for the day", "Going on vacation"].map((e) => (
-            <button key={e} className={chip(event === e)} onClick={() => setEvent(e)}>{t(e)}</button>
+            <Button key={e} variant="outline" className={chip(event === e)} disabled={eventAsk.isPending} onClick={() => { setEvent(e); setPicked(new Set()); eventAsk.reset(); }}>{t(e)}</Button>
           ))}
         </div>
         <p className="text-sm text-muted-foreground">{t(EVENT_HINTS[event] ?? "")}</p>
