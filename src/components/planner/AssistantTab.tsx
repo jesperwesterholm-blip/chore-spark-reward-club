@@ -63,6 +63,12 @@ function SuggestionList({ r }: { r: NowResult }) {
   );
 }
 
+const EVENT_HINTS: Record<string, string> = {
+  "Guests coming": "Make the home welcoming before visitors arrive.",
+  "Away for the day": "Leave the home safe and tidy when everyone is out all day.",
+  "Going on vacation": "Prepare the home for several days or weeks away.",
+};
+
 export function HomePreview() {
   const { t, language } = useLanguage();
   const d = useContextData();
@@ -75,7 +81,7 @@ export function HomePreview() {
       <p className="text-sm text-muted-foreground">
         {t("You're not home right now{back}. See what to do once you're back.", { back: back ? t(" — back around {time}", { time: back.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", weekday: "short" }) }) : "" })}
       </p>
-      <Button variant="outline" disabled={ask.isPending} onClick={() => ask.mutate({ ...householdContext(d.profile, d.avail, d.chores), next_time_home: back?.toString() ?? null })}>
+      <Button variant="outline" disabled={ask.isPending} onClick={() => ask.mutate({ ...householdContext(d.profile, d.avail, d.chores), next_time_home: back?.toString() ?? null, time_of_day: timeOfDay(back ?? now), season: season(back ?? now) })}>
         <Sparkles /> {ask.isPending ? t("Planning…") : t("Show my after-home list")}
       </Button>
       {ask.data && <SuggestionList r={ask.data} />}
@@ -156,10 +162,11 @@ export function AssistantTab() {
       <section className="space-y-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarCheck className="size-5 text-primary" />{t("Plan for an event")}</h2>
         <div className="flex flex-wrap gap-2">
-          {["Guests coming", "Going out", "Vacation"].map((e) => (
-            <button key={e} className={chip(event === e)} onClick={() => setEvent(e)}>{t(e)}</button>
+          {["Guests coming", "Away for the day", "Going on vacation"].map((e) => (
+            <Button key={e} variant="outline" className={chip(event === e)} disabled={eventAsk.isPending} onClick={() => { setEvent(e); setPicked(new Set()); eventAsk.reset(); }}>{t(e)}</Button>
           ))}
         </div>
+        <p className="text-sm text-muted-foreground">{t(EVENT_HINTS[event] ?? "")}</p>
         <div className="max-w-xs space-y-1">
           <Label htmlFor="edate">{t("Date")}</Label>
           <Input id="edate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
